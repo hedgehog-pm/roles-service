@@ -9,5 +9,10 @@ services:
       - "127.0.0.1:55432:5432"
     volumes:
       - roles-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U roles_service -d roles_service"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
 volumes:
   roles-data:

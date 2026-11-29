@@ -1,11 +1,17 @@
 # Создать роль и назначить пользователя
 
-Для локального сервиса выполните инструкции запуска из README репозитория. В примере сервер доступен на `http://localhost:8080`, а backend запущен с `DEV_ACTOR_ID=1`. Это локальный режим без проверки credentials. В рабочем окружении механизм идентификации нужно согласовать с backend.
+Для локального сервиса выполните инструкции запуска из README репозитория. В примере сервер доступен на `http://127.0.0.1:8080`. Middleware `DevelopmentActor` задаёт автора всех операций с ID `1`. `DEV_ACTOR_ID` не используется, Bearer-токен не требуется и не проверяется. Проверки прав пользователя также не подключены.
+
+Примеры ниже используют синтаксис shell и настоящий curl с поддержкой `--json`.
+В Windows PowerShell имя `curl` может обозначать `Invoke-WebRequest`.
+Для браузерного клиента с другим origin настройте dev-proxy к backend,
+поскольку CORS middleware отсутствует. Остальные [ограничения интеграции](limitations.md)
+нужно учитывать до подключения рабочего окружения.
 
 ## Получите каталог прав
 
 ```sh
-curl 'http://localhost:8080/permissions?scope_type=project'
+curl 'http://127.0.0.1:8080/permissions?scope_type=project'
 ```
 
 Ответ `200` — массив объектов с `code`, `scope_type`, `title`, `description`. Это доступные коды для формы, а не эффективные права текущего пользователя. Для выбора показывайте `title` и `description`, в запрос отправляйте `code`.
@@ -13,7 +19,7 @@ curl 'http://localhost:8080/permissions?scope_type=project'
 ## Создайте роль
 
 ```sh
-curl 'http://localhost:8080/roles' --json '{
+curl 'http://127.0.0.1:8080/roles' --json '{
   "name": "Наблюдатель",
   "scope": {"type": "project", "id": 10},
   "permission_codes": ["project.view"]
@@ -42,7 +48,7 @@ curl 'http://localhost:8080/roles' --json '{
 ## Назначьте пользователя
 
 ```sh
-curl -X PUT 'http://localhost:8080/roles/7/assignments/42'
+curl -X PUT 'http://127.0.0.1:8080/roles/7/assignments/42'
 ```
 
 Тело запроса не требуется. При первом назначении ответ `201`, при повторном — `200` с той же записью, автором и временем:
@@ -59,7 +65,7 @@ curl -X PUT 'http://localhost:8080/roles/7/assignments/42'
 ## Измените роль
 
 ```sh
-curl -X PUT 'http://localhost:8080/roles/7' --json '{
+curl -X PUT 'http://127.0.0.1:8080/roles/7' --json '{
   "name": "Редактор",
   "permission_codes": ["project.view", "project.edit"],
   "expected_version": 1
@@ -71,8 +77,8 @@ curl -X PUT 'http://localhost:8080/roles/7' --json '{
 ## Отзовите назначение и удалите роль
 
 ```sh
-curl -X DELETE 'http://localhost:8080/roles/7/assignments/42'
-curl -X DELETE 'http://localhost:8080/roles/7?expected_version=2'
+curl -X DELETE 'http://127.0.0.1:8080/roles/7/assignments/42'
+curl -X DELETE 'http://127.0.0.1:8080/roles/7?expected_version=2'
 ```
 
 Оба успешных ответа — `204`, без JSON. В `expected_version` передайте последнюю полученную версию. Удаление роли также удаляет её назначения. Повторный отзыв назначения успешен, пока сама роль существует; после удаления роли отзыв вернёт `404`.
