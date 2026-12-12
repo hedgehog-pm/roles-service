@@ -52,13 +52,8 @@ validation:
     anchors: warn
 
 nav:
-  - О сервисе: index.md
-  - Начать работу:
-      - Основные понятия: concepts.md
-      - Создать первую роль: quick-start.md
-  - Руководства:
-      - Работа с ролями и шаблонами: guides/roles.md
-      - Назначение и отзыв ролей: guides/assignments.md
-  - Ограничения: limitations.md
-  - FAQ: faq.md
+  - Быстрый старт: index.md
+  - Роли и шаблоны: guides/roles.md
+  - Назначение и отзыв: guides/assignments.md
+  - Ошибки и ограничения: limitations.md
   - API и Swagger: api/index.md
