@@ -29,8 +29,8 @@ generate: generate-sql generate-api
 generate-sql:
 	@test -n "$$PSQL_DSN" || (echo 'PSQL_DSN must point to a migrated PostgreSQL database'; exit 1)
 	@set -eu; \
-		trap 'rm -f internal/generated/bob/role/queries.sql internal/generated/bob/roletemplate/queries.sql internal/generated/bob/roleassignment/queries.sql' EXIT; \
-		for part in role roletemplate roleassignment; do \
+		trap 'rm -f internal/generated/bob/role/queries.sql internal/generated/bob/roletemplate/queries.sql internal/generated/bob/roleassignment/queries.sql internal/generated/bob/outbox/queries.sql' EXIT; \
+		for part in role roletemplate roleassignment outbox; do \
 			mkdir -p internal/generated/bob/$$part; \
 			cp internal/repository/$$part/queries.sql internal/generated/bob/$$part/queries.sql; \
 		done; \
@@ -41,7 +41,9 @@ migrate:
 
 .PHONY: generate-api
 generate-api:
-	go tool oapi-codegen -config api/server/roles/oapi-codegen.yaml api/server/roles/openapi.yaml
+	@for part in common system-roles workspace-roles project-roles role-templates role-assignments permissions; do \
+		go tool oapi-codegen -config api/server/$$part/oapi-codegen.yaml api/server/$$part/openapi.yaml || exit $$?; \
+	done
 
 docs:
 	$(DOCS_CREATE_VENV)

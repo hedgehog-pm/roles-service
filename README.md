@@ -1,73 +1,35 @@
 # roles-service
 
-Сервис управления ролями, шаблонами ролей, назначениями пользователей и
-каталогом прав для system/workspace/project.
-
-Основной сценарий — CRUD ролей, назначение пользователю по `user_id` и отзыв
-назначения. Также реализован CRUD шаблонов — заготовок имени и набора прав
-для создания роли. Списки назначений по роли, пользователю и scope пока имеют
-черновой контракт для фронтенда, поскольку users-service ещё не готов.
-Они возвращают назначения без профилей пользователей. Подробности —
-в [руководстве фронтенда](docs/guides/frontend.md#черновые-списки-назначений).
-
-## Локальный запуск
-
-Нужны Go 1.27 или новее и запущенный Docker Desktop с Docker Compose v2,
-поддерживающим `up --wait`. Compose запускает PostgreSQL, backend работает
-локально через Go. Выполните из корня проекта в PowerShell:
-
-```powershell
-$env:ROLES_DATABASE_PASSWORD = "roles_local"
-docker compose up -d --wait roles-db
-if ($LASTEXITCODE -ne 0) { throw "PostgreSQL did not become ready" }
-
-$env:DATABASE_URL = "postgres://roles_service:roles_local@127.0.0.1:55432/roles_service?sslmode=disable"
-$env:HTTP_ADDR = "127.0.0.1:8080"
-
-go run ./cmd/migrate
-if ($LASTEXITCODE -ne 0) { throw "Database migration failed" }
-go run ./cmd/service
-```
-
-Пока сервис аутентификации не готов, подключена middleware `DevelopmentActor`.
-Все операции выполняются от пользователя с ID `1`, Bearer-токен не требуется
-и не проверяется. Переменная `DEV_ACTOR_ID` не используется.
-Middleware `Authentication` подготовлена для подключения проверки токена,
-но сейчас не включена. Миграции выполняйте отдельно перед запуском сервиса.
-
-`--wait` ждёт успешного healthcheck PostgreSQL перед миграциями. Пароль
-`roles_local` предназначен для локального примера. При уже созданном томе
-используйте пароль, с которым БД была инициализирована: изменение переменной
-не меняет пароль существующего пользователя PostgreSQL.
-
+Сервис для управления ролями в системе, рабочих пространствах и проектах.
+Роли объединяют права, а назначения определяют, у кого и где есть каждая роль.
+Повторяющиеся наборы прав можно сохранить в шаблонах.
 
 ## Документация
 
-Для подключения фронтенда используйте:
+Для локального просмотра нужен Python 3. Запустите документацию из корня сервиса.
 
-- [Быстрый старт API](docs/quick-start.md).
-- [Маршруты, формы, списки и ошибки](docs/guides/frontend.md).
-- [Ограничения аутентификации, CORS и AuthZ](docs/limitations.md).
-- [Устройство сервиса и тесты](docs/role-module.md).
+```sh
+make docs
+```
 
-Текущий [OpenAPI-контракт](api/server/roles/openapi.yaml) можно импортировать
-в Postman.
+Документация будет доступна по адресу [localhost:8000](http://127.0.0.1:8000).
 
-Для сайта документации нужны Python и make: `make docs` запускает локальный
-просмотр, `make docs-build` выполняет строгую сборку. Зависимости устанавливаются
-из `requirements-docs.txt` в `.venv-docs`. После удаления или переноса Python
-это виртуальное окружение нужно пересоздать.
+## Синхронизация со SpiceDB
 
-## Проверки в PowerShell без make
+Для локальной проверки используйте отдельную SpiceDB со схемой из `authz-contracts@32c5af9`.
+Схема должна содержать типы `role/projectrole` и `role/projectassignment`.
+Сервис работает в режиме разработки от имени пользователя `1` и не проверяет права.
 
-Запускайте из корня репозитория. Команды соответствуют целям Makefile:
+1. Задайте `DATABASE_URL` и примените миграции командой `go run ./cmd/migrate`.
+2. Задайте `SPICEDB_ENDPOINT` в формате `localhost:50051` и `SPICEDB_TOKEN`.
+   По умолчанию используется TLS. Для локального сервера без TLS задайте `SPICEDB_INSECURE=true`.
+3. Запустите `go run ./cmd/service`. Если оба параметра подключения отсутствуют,
+   новые события накапливаются в PostgreSQL до запуска с настроенной SpiceDB.
 
-~~~powershell
-go tool golangci-lint fmt
-go tool golangci-lint config verify
-go tool golangci-lint run
-go build ./cmd/...
-go test ./...
-~~~
+Сервис передаёт только новые изменения ролей и назначений. События, созданные до миграции `008_spicedb_outbox.sql`,
+и шаблоны не отправляются. Начальной загрузки существующих данных нет.
+Одна транзакция попадает в один запрос `WriteRelationships`. При ошибке очередь ждёт успешного
+повтора. Проверить очередь можно по полям `spicedb_batch IS NOT NULL AND spicedb_delivered_at IS NULL`
+в таблице `outbox_messages`.
 
-`go test -count=1 -v ./internal/api`.
+Для сборки требуется Go 1.27.4 или новее.

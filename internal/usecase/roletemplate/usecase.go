@@ -25,7 +25,7 @@ func (s *Usecase) Get(ctx context.Context, id int) (*domain.RoleTemplate, error)
 }
 
 func (s *Usecase) Page(ctx context.Context, filter Filter, options pagination.Options) (pagination.Page[*domain.RoleTemplate], error) {
-	if _, err := domain.NewScopeRef(filter.TargetScopeType, filter.SystemID); err != nil {
+	if err := filter.TargetScopeType.Validate(); err != nil {
 		return pagination.Page[*domain.RoleTemplate]{}, err
 	}
 
@@ -59,18 +59,20 @@ func (s *Usecase) Delete(ctx context.Context, actorID, id int, version int64) er
 		return domain.NewError(domain.CodeInvalidInput, "version must be positive")
 	}
 
-	return s.transactor.InTx(ctx, func(ctx context.Context) error { return s.repository.Delete(ctx, id, version) })
-}
+	return s.transactor.InTx(ctx, func(ctx context.Context) error {
+		value, err := s.repository.GetForUpdate(ctx, id)
+		if err != nil {
+			return err
+		}
 
-func (s *Usecase) CheckSystem(ctx context.Context, id, systemID int) error {
-	value, err := s.Get(ctx, id)
-	if err != nil {
-		return err
-	}
+		if value.DefaultFor != "" {
+			return domain.ErrProtected
+		}
 
-	if value.SystemID != systemID {
-		return domain.ErrNotFound
-	}
+		if value.Version != version {
+			return domain.ErrConflict
+		}
 
-	return nil
+		return s.repository.Delete(ctx, value)
+	})
 }

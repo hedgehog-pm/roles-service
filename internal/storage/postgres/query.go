@@ -28,7 +28,11 @@ func QueryAll[T any](ctx context.Context, db pgxscan.Queryer, query bob.Query, m
 	return pgxscan.All(ctx, db, mapper, sql, args...)
 }
 
-func QueryExec(ctx context.Context, tx executor, query bob.Query) (pgconn.CommandTag, error) {
+type CommandExecutor interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+func QueryExec(ctx context.Context, tx CommandExecutor, query bob.Query) (pgconn.CommandTag, error) {
 	sql, args, err := bob.Build(ctx, query)
 	if err != nil {
 		return pgconn.CommandTag{}, err

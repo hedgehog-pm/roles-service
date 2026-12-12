@@ -1,5 +1,6 @@
 site_name: roles-service
-site_description: Роли, шаблоны и назначения — интеграция фронтенда
+site_url: https://hedgehog-pm.github.io/roles-service/
+site_description: Роли, шаблоны и назначения в системе, рабочих пространствах и проектах
 
 theme:
   name: material
@@ -21,7 +22,12 @@ theme:
 
 plugins:
   - search:
-      lang: [ru, en]
+      lang:
+        - ru
+        - en
+  - swagger-ui-tag:
+      supportedSubmitMethods: []
+      validatorUrl: none
 
 hooks:
   - scripts/docs.py
@@ -47,9 +53,12 @@ validation:
 
 nav:
   - О сервисе: index.md
-  - Быстрый старт: quick-start.md
-  - Интеграция фронтенда: guides/frontend.md
+  - Начать работу:
+      - Основные понятия: concepts.md
+      - Создать первую роль: quick-start.md
+  - Руководства:
+      - Работа с ролями и шаблонами: guides/roles.md
+      - Назначение и отзыв ролей: guides/assignments.md
   - Ограничения: limitations.md
-  - Для backend:
-      - Устройство сервиса: role-module.md
-      - Проверка архитектуры: architecture-review.md
+  - FAQ: faq.md
+  - API и Swagger: api/index.md

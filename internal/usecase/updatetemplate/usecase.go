@@ -49,19 +49,13 @@ func (s *Usecase) Do(ctx context.Context, actorID int, input Params) (*domain.Ro
 			return err
 		}
 
-		if err = value.Rename(input.Name); err != nil {
+		previous := value.Permissions
+
+		if err := value.Update(input.Name, permissions); err != nil {
 			return err
 		}
 
-		if err = value.SetPermissions(permissions); err != nil {
-			return err
-		}
-
-		if value.Version != input.Version {
-			value.Version = input.Version + 1
-		}
-
-		if err = s.repository.Update(ctx, value, input.Version); err != nil {
+		if err := s.repository.Update(ctx, value, input.Version, previous); err != nil {
 			return err
 		}
 

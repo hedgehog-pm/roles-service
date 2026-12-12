@@ -5,7 +5,9 @@ package roletemplate
 
 import (
 	"context"
+	"database/sql"
 	_ "embed"
+	"encoding/json"
 	"io"
 	"iter"
 	"time"
@@ -16,13 +18,14 @@ import (
 	"github.com/stephenafamo/bob/dialect/psql/dialect"
 	"github.com/stephenafamo/bob/expr"
 	"github.com/stephenafamo/bob/orm"
+	"github.com/stephenafamo/bob/types"
 	"github.com/stephenafamo/scan"
 )
 
 //go:embed queries.bob.sql
 var formattedQueries_queries string
 
-var getTemplateSQL = formattedQueries_queries[149:584]
+var getTemplateSQL = formattedQueries_queries[149:588]
 
 type GetTemplateQuery = orm.ModQuery[*dialect.SelectQuery, getTemplate, GetTemplateRow, []GetTemplateRow, getTemplateTransformer]
 
@@ -44,13 +47,13 @@ func GetTemplate(ID int) *GetTemplateQuery {
 				return func(row *scan.Row) (any, error) {
 						var t GetTemplateRow
 						row.ScheduleScanByIndex(0, &t.ID)
-						row.ScheduleScanByIndex(1, &t.SystemID)
-						row.ScheduleScanByIndex(2, &t.Name)
-						row.ScheduleScanByIndex(3, &t.TargetScopeType)
-						row.ScheduleScanByIndex(4, &t.Version)
-						row.ScheduleScanByIndex(5, &t.CreatedBy)
-						row.ScheduleScanByIndex(6, &t.CreatedAt)
-						row.ScheduleScanByIndex(7, &t.UpdatedAt)
+						row.ScheduleScanByIndex(1, &t.Name)
+						row.ScheduleScanByIndex(2, &t.TargetScopeType)
+						row.ScheduleScanByIndex(3, &t.Version)
+						row.ScheduleScanByIndex(4, &t.CreatedBy)
+						row.ScheduleScanByIndex(5, &t.CreatedAt)
+						row.ScheduleScanByIndex(6, &t.UpdatedAt)
+						row.ScheduleScanByIndex(7, &t.DefaultFor)
 						row.ScheduleScanByIndex(8, &t.Codes)
 						return &t, nil
 					}, func(v any) (GetTemplateRow, error) {
@@ -59,24 +62,24 @@ func GetTemplate(ID int) *GetTemplateQuery {
 			},
 		},
 		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
-			q.AppendSelect(expressionTypArgs.subExpr(7, 386))
-			q.SetTable(expressionTypArgs.subExpr(403, 419))
-			q.AppendWhere(expressionTypArgs.subExpr(426, 435))
+			q.AppendSelect(expressionTypArgs.subExpr(7, 390))
+			q.SetTable(expressionTypArgs.subExpr(407, 423))
+			q.AppendWhere(expressionTypArgs.subExpr(430, 439))
 		}),
 		Build: psql.Select,
 	}
 }
 
 type GetTemplateRow = struct {
-	ID              int       `db:"id"`
-	SystemID        int       `db:"system_id"`
-	Name            string    `db:"name"`
-	TargetScopeType string    `db:"target_scope_type"`
-	Version         int64     `db:"version"`
-	CreatedBy       int       `db:"created_by"`
-	CreatedAt       time.Time `db:"created_at"`
-	UpdatedAt       time.Time `db:"updated_at"`
-	Codes           []string  `db:"codes"`
+	ID              int              `db:"id"`
+	Name            string           `db:"name"`
+	TargetScopeType string           `db:"target_scope_type"`
+	Version         int64            `db:"version"`
+	CreatedBy       int              `db:"created_by"`
+	CreatedAt       time.Time        `db:"created_at"`
+	UpdatedAt       time.Time        `db:"updated_at"`
+	DefaultFor      sql.Null[string] `db:"default_for"`
+	Codes           []string         `db:"codes"`
 }
 
 type getTemplateTransformer = bob.SliceTransformer[GetTemplateRow, []GetTemplateRow]
@@ -89,8 +92,8 @@ func (o getTemplate) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "id",
-			Start:      433,
-			Stop:       435,
+			Start:      437,
+			Stop:       439,
 			Expression: o.ID,
 		}) {
 			return
@@ -110,7 +113,7 @@ func (o getTemplate) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dial
 	return o.subExpr(0, len(getTemplateSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var getTemplateForUpdateSQL = formattedQueries_queries[611:1057]
+var getTemplateForUpdateSQL = formattedQueries_queries[615:1065]
 
 type GetTemplateForUpdateQuery = orm.ModQuery[*dialect.SelectQuery, getTemplateForUpdate, GetTemplateForUpdateRow, []GetTemplateForUpdateRow, getTemplateForUpdateTransformer]
 
@@ -132,13 +135,13 @@ func GetTemplateForUpdate(ID int) *GetTemplateForUpdateQuery {
 				return func(row *scan.Row) (any, error) {
 						var t GetTemplateForUpdateRow
 						row.ScheduleScanByIndex(0, &t.ID)
-						row.ScheduleScanByIndex(1, &t.SystemID)
-						row.ScheduleScanByIndex(2, &t.Name)
-						row.ScheduleScanByIndex(3, &t.TargetScopeType)
-						row.ScheduleScanByIndex(4, &t.Version)
-						row.ScheduleScanByIndex(5, &t.CreatedBy)
-						row.ScheduleScanByIndex(6, &t.CreatedAt)
-						row.ScheduleScanByIndex(7, &t.UpdatedAt)
+						row.ScheduleScanByIndex(1, &t.Name)
+						row.ScheduleScanByIndex(2, &t.TargetScopeType)
+						row.ScheduleScanByIndex(3, &t.Version)
+						row.ScheduleScanByIndex(4, &t.CreatedBy)
+						row.ScheduleScanByIndex(5, &t.CreatedAt)
+						row.ScheduleScanByIndex(6, &t.UpdatedAt)
+						row.ScheduleScanByIndex(7, &t.DefaultFor)
 						row.ScheduleScanByIndex(8, &t.Codes)
 						return &t, nil
 					}, func(v any) (GetTemplateForUpdateRow, error) {
@@ -148,24 +151,24 @@ func GetTemplateForUpdate(ID int) *GetTemplateForUpdateQuery {
 		},
 		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
 			q.AppendLock(clause.Lock{Strength: "UPDATE", Tables: []interface{}(nil), Wait: ""})
-			q.AppendSelect(expressionTypArgs.subExpr(7, 386))
-			q.SetTable(expressionTypArgs.subExpr(403, 419))
-			q.AppendWhere(expressionTypArgs.subExpr(426, 435))
+			q.AppendSelect(expressionTypArgs.subExpr(7, 390))
+			q.SetTable(expressionTypArgs.subExpr(407, 423))
+			q.AppendWhere(expressionTypArgs.subExpr(430, 439))
 		}),
 		Build: psql.Select,
 	}
 }
 
 type GetTemplateForUpdateRow = struct {
-	ID              int       `db:"id"`
-	SystemID        int       `db:"system_id"`
-	Name            string    `db:"name"`
-	TargetScopeType string    `db:"target_scope_type"`
-	Version         int64     `db:"version"`
-	CreatedBy       int       `db:"created_by"`
-	CreatedAt       time.Time `db:"created_at"`
-	UpdatedAt       time.Time `db:"updated_at"`
-	Codes           []string  `db:"codes"`
+	ID              int              `db:"id"`
+	Name            string           `db:"name"`
+	TargetScopeType string           `db:"target_scope_type"`
+	Version         int64            `db:"version"`
+	CreatedBy       int              `db:"created_by"`
+	CreatedAt       time.Time        `db:"created_at"`
+	UpdatedAt       time.Time        `db:"updated_at"`
+	DefaultFor      sql.Null[string] `db:"default_for"`
+	Codes           []string         `db:"codes"`
 }
 
 type getTemplateForUpdateTransformer = bob.SliceTransformer[GetTemplateForUpdateRow, []GetTemplateForUpdateRow]
@@ -178,8 +181,8 @@ func (o getTemplateForUpdate) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "id",
-			Start:      433,
-			Stop:       435,
+			Start:      437,
+			Stop:       439,
 			Expression: o.ID,
 		}) {
 			return
@@ -199,16 +202,144 @@ func (o getTemplateForUpdate) WriteSQL(ctx context.Context, w io.StringWriter, d
 	return o.subExpr(0, len(getTemplateForUpdateSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var insertTemplateSQL = formattedQueries_queries[1078:1586]
+var listDefaultsSQL = formattedQueries_queries[1084:1558]
+
+type ListDefaultsQuery = orm.ModQuery[*dialect.SelectQuery, listDefaults, ListDefaultsRow, []ListDefaultsRow, listDefaultsTransformer]
+
+func ListDefaults() *ListDefaultsQuery {
+	var expressionTypArgs listDefaults
+
+	return &ListDefaultsQuery{
+		Query: orm.Query[listDefaults, ListDefaultsRow, []ListDefaultsRow, listDefaultsTransformer]{
+			ExecQuery: orm.ExecQuery[listDefaults]{
+				BaseQuery: bob.BaseQuery[listDefaults]{
+					Expression: expressionTypArgs,
+					Dialect:    dialect.Dialect,
+					QueryType:  bob.QueryTypeSelect,
+				},
+			},
+			Scanner: func(context.Context, []string) (func(*scan.Row) (any, error), func(any) (ListDefaultsRow, error)) {
+				return func(row *scan.Row) (any, error) {
+						var t ListDefaultsRow
+						row.ScheduleScanByIndex(0, &t.ID)
+						row.ScheduleScanByIndex(1, &t.Name)
+						row.ScheduleScanByIndex(2, &t.TargetScopeType)
+						row.ScheduleScanByIndex(3, &t.Version)
+						row.ScheduleScanByIndex(4, &t.CreatedBy)
+						row.ScheduleScanByIndex(5, &t.CreatedAt)
+						row.ScheduleScanByIndex(6, &t.UpdatedAt)
+						row.ScheduleScanByIndex(7, &t.DefaultFor)
+						row.ScheduleScanByIndex(8, &t.Codes)
+						return &t, nil
+					}, func(v any) (ListDefaultsRow, error) {
+						return *v.(*ListDefaultsRow), nil
+					}
+			},
+		},
+		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
+			q.AppendSelect(expressionTypArgs.subExpr(7, 386))
+			q.SetTable(expressionTypArgs.subExpr(403, 419))
+			q.AppendWhere(expressionTypArgs.subExpr(426, 451))
+			q.AppendOrder(expressionTypArgs.subExpr(461, 474))
+		}),
+		Build: psql.Select,
+	}
+}
+
+type ListDefaultsRow = struct {
+	ID              int              `db:"id"`
+	Name            string           `db:"name"`
+	TargetScopeType string           `db:"target_scope_type"`
+	Version         int64            `db:"version"`
+	CreatedBy       int              `db:"created_by"`
+	CreatedAt       time.Time        `db:"created_at"`
+	UpdatedAt       time.Time        `db:"updated_at"`
+	DefaultFor      sql.Null[string] `db:"default_for"`
+	Codes           []string         `db:"codes"`
+}
+
+type listDefaultsTransformer = bob.SliceTransformer[ListDefaultsRow, []ListDefaultsRow]
+
+type listDefaults struct{}
+
+func (o listDefaults) args() iter.Seq[orm.ArgWithPosition] {
+	return func(yield func(arg orm.ArgWithPosition) bool) {
+	}
+}
+
+func (o listDefaults) raw(from, to int) string {
+	return listDefaultsSQL[from:to]
+}
+
+func (o listDefaults) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(listDefaultsSQL, from, to, o.args())
+}
+
+func (o listDefaults) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(listDefaultsSQL)).WriteSQL(ctx, w, d, start)
+}
+
+var lockTemplatesSQL = formattedQueries_queries[1578:1676]
+
+type LockTemplatesQuery = orm.ModQuery[*dialect.SelectQuery, lockTemplates, int, []int, lockTemplatesTransformer]
+
+func LockTemplates() *LockTemplatesQuery {
+	var expressionTypArgs lockTemplates
+
+	return &LockTemplatesQuery{
+		Query: orm.Query[lockTemplates, int, []int, lockTemplatesTransformer]{
+			ExecQuery: orm.ExecQuery[lockTemplates]{
+				BaseQuery: bob.BaseQuery[lockTemplates]{
+					Expression: expressionTypArgs,
+					Dialect:    dialect.Dialect,
+					QueryType:  bob.QueryTypeSelect,
+				},
+			},
+			Scanner: scan.ColumnMapper[int]("locked"),
+		},
+		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
+			q.AppendSelect(expressionTypArgs.subExpr(7, 23))
+			q.SetTable(expressionTypArgs.subExpr(29, 98))
+		}),
+		Build: psql.Select,
+	}
+}
+
+type LockTemplatesRow = struct {
+	Locked int `db:"locked"`
+}
+
+type lockTemplatesTransformer = bob.SliceTransformer[int, []int]
+
+type lockTemplates struct{}
+
+func (o lockTemplates) args() iter.Seq[orm.ArgWithPosition] {
+	return func(yield func(arg orm.ArgWithPosition) bool) {
+	}
+}
+
+func (o lockTemplates) raw(from, to int) string {
+	return lockTemplatesSQL[from:to]
+}
+
+func (o lockTemplates) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(lockTemplatesSQL, from, to, o.args())
+}
+
+func (o lockTemplates) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(lockTemplatesSQL)).WriteSQL(ctx, w, d, start)
+}
+
+var insertTemplateSQL = formattedQueries_queries[1697:2211]
 
 type InsertTemplate_Rows = struct {
 	Name            string
 	TargetScopeType string
-	SystemID        int
 	Version         int64
 	CreatedBy       int
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	DefaultFor      sql.Null[string]
 }
 
 type InsertTemplateQuery = orm.ModQuery[*dialect.InsertQuery, insertTemplate, InsertTemplateRow, []InsertTemplateRow, insertTemplateTransformer]
@@ -221,56 +352,56 @@ func InsertTemplate(Rows []InsertTemplate_Rows) *InsertTemplateQuery {
 		for i, child := range Rows {
 			expressions[i] = bob.ExpressionFunc(func(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
 				args := make([]any, 0, 7)
-				w.WriteString(insertTemplateSQL[116:117])
+				w.WriteString(insertTemplateSQL[118:119])
 				NameArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.Name))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, NameArgs...)
 
-				w.WriteString(insertTemplateSQL[119:121])
+				w.WriteString(insertTemplateSQL[121:123])
 				TargetScopeTypeArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.TargetScopeType))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, TargetScopeTypeArgs...)
 
-				w.WriteString(insertTemplateSQL[123:125])
-				SystemIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.SystemID))
-				if err != nil {
-					return nil, err
-				}
-				args = append(args, SystemIDArgs...)
-
-				w.WriteString(insertTemplateSQL[127:129])
+				w.WriteString(insertTemplateSQL[125:127])
 				VersionArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.Version))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, VersionArgs...)
 
-				w.WriteString(insertTemplateSQL[131:133])
+				w.WriteString(insertTemplateSQL[129:131])
 				CreatedByArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.CreatedBy))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, CreatedByArgs...)
 
-				w.WriteString(insertTemplateSQL[135:137])
+				w.WriteString(insertTemplateSQL[133:135])
 				CreatedAtArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.CreatedAt))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, CreatedAtArgs...)
 
-				w.WriteString(insertTemplateSQL[139:141])
+				w.WriteString(insertTemplateSQL[137:139])
 				UpdatedAtArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.UpdatedAt))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, UpdatedAtArgs...)
 
-				w.WriteString(insertTemplateSQL[143:144])
+				w.WriteString(insertTemplateSQL[141:143])
+				DefaultForArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.DefaultFor))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, DefaultForArgs...)
+
+				w.WriteString(insertTemplateSQL[145:146])
 				return args, nil
 			})
 		}
@@ -290,13 +421,13 @@ func InsertTemplate(Rows []InsertTemplate_Rows) *InsertTemplateQuery {
 				return func(row *scan.Row) (any, error) {
 						var t InsertTemplateRow
 						row.ScheduleScanByIndex(0, &t.ID)
-						row.ScheduleScanByIndex(1, &t.SystemID)
-						row.ScheduleScanByIndex(2, &t.Name)
-						row.ScheduleScanByIndex(3, &t.TargetScopeType)
-						row.ScheduleScanByIndex(4, &t.Version)
-						row.ScheduleScanByIndex(5, &t.CreatedBy)
-						row.ScheduleScanByIndex(6, &t.CreatedAt)
-						row.ScheduleScanByIndex(7, &t.UpdatedAt)
+						row.ScheduleScanByIndex(1, &t.Name)
+						row.ScheduleScanByIndex(2, &t.TargetScopeType)
+						row.ScheduleScanByIndex(3, &t.Version)
+						row.ScheduleScanByIndex(4, &t.CreatedBy)
+						row.ScheduleScanByIndex(5, &t.CreatedAt)
+						row.ScheduleScanByIndex(6, &t.UpdatedAt)
+						row.ScheduleScanByIndex(7, &t.DefaultFor)
 						return &t, nil
 					}, func(v any) (InsertTemplateRow, error) {
 						return *v.(*InsertTemplateRow), nil
@@ -304,28 +435,28 @@ func InsertTemplate(Rows []InsertTemplate_Rows) *InsertTemplateQuery {
 			},
 		},
 		Mod: bob.ModFunc[*dialect.InsertQuery](func(q *dialect.InsertQuery) {
-			q.TableRef.Columns = []string{"name", "target_scope_type", "system_id", "version", "created_by", "created_at", "updated_at"}
+			q.TableRef.Columns = []string{"name", "target_scope_type", "version", "created_by", "created_at", "updated_at", "default_for"}
 			q.TableRef.Expression = expressionTypArgs.subExpr(12, 26)
 			q.Query = bob.BaseQuery[bob.Expression]{
-				Expression: expressionTypArgs.subExpr(109, 144),
+				Expression: expressionTypArgs.subExpr(111, 146),
 				Dialect:    dialect.Dialect,
 				QueryType:  bob.QueryTypeSelect,
 			}
-			q.AppendReturning(expressionTypArgs.subExpr(156, 508))
+			q.AppendReturning(expressionTypArgs.subExpr(158, 514))
 		}),
 		Build: psql.Insert,
 	}
 }
 
 type InsertTemplateRow = struct {
-	ID              int       `db:"id"`
-	SystemID        int       `db:"system_id"`
-	Name            string    `db:"name"`
-	TargetScopeType string    `db:"target_scope_type"`
-	Version         int64     `db:"version"`
-	CreatedBy       int       `db:"created_by"`
-	CreatedAt       time.Time `db:"created_at"`
-	UpdatedAt       time.Time `db:"updated_at"`
+	ID              int              `db:"id"`
+	Name            string           `db:"name"`
+	TargetScopeType string           `db:"target_scope_type"`
+	Version         int64            `db:"version"`
+	CreatedBy       int              `db:"created_by"`
+	CreatedAt       time.Time        `db:"created_at"`
+	UpdatedAt       time.Time        `db:"updated_at"`
+	DefaultFor      sql.Null[string] `db:"default_for"`
 }
 
 type insertTemplateTransformer = bob.SliceTransformer[InsertTemplateRow, []InsertTemplateRow]
@@ -338,8 +469,8 @@ func (o insertTemplate) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "rows",
-			Start:      116,
-			Stop:       144,
+			Start:      118,
+			Stop:       146,
 			Expression: o.Rows,
 		}) {
 			return
@@ -359,7 +490,103 @@ func (o insertTemplate) WriteSQL(ctx context.Context, w io.StringWriter, d bob.D
 	return o.subExpr(0, len(insertTemplateSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var updateTemplateSQL = formattedQueries_queries[1607:1705]
+var insertOutboxMessageSQL = formattedQueries_queries[2237:2321]
+
+type InsertOutboxMessage_Rows = struct {
+	EventType   string
+	AggregateID int
+	Payload     types.JSON[json.RawMessage]
+}
+
+type InsertOutboxMessageQuery = orm.ModExecQuery[*dialect.InsertQuery, insertOutboxMessage]
+
+func InsertOutboxMessage(Rows []InsertOutboxMessage_Rows) *InsertOutboxMessageQuery {
+	var expressionTypArgs insertOutboxMessage
+
+	expressionTypArgs.Rows = func() bob.Expression {
+		expressions := make([]bob.Expression, len(Rows))
+		for i, child := range Rows {
+			expressions[i] = bob.ExpressionFunc(func(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+				args := make([]any, 0, 3)
+				w.WriteString(insertOutboxMessageSQL[71:72])
+				EventTypeArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.EventType))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, EventTypeArgs...)
+
+				w.WriteString(insertOutboxMessageSQL[74:76])
+				AggregateIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.AggregateID))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, AggregateIDArgs...)
+
+				w.WriteString(insertOutboxMessageSQL[78:80])
+				PayloadArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.Payload))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, PayloadArgs...)
+
+				w.WriteString(insertOutboxMessageSQL[82:83])
+				return args, nil
+			})
+		}
+		return expr.Join{Exprs: expressions, Sep: ", "}
+	}()
+
+	return &InsertOutboxMessageQuery{
+		ExecQuery: orm.ExecQuery[insertOutboxMessage]{
+			BaseQuery: bob.BaseQuery[insertOutboxMessage]{
+				Expression: expressionTypArgs,
+				Dialect:    dialect.Dialect,
+				QueryType:  bob.QueryTypeInsert,
+			},
+		},
+		Mod: bob.ModFunc[*dialect.InsertQuery](func(q *dialect.InsertQuery) {
+			q.TableRef.Columns = []string{"event_type", "aggregate_id", "payload"}
+			q.TableRef.Expression = expressionTypArgs.subExpr(12, 27)
+			q.Query = bob.BaseQuery[bob.Expression]{
+				Expression: expressionTypArgs.subExpr(64, 83),
+				Dialect:    dialect.Dialect,
+				QueryType:  bob.QueryTypeSelect,
+			}
+		}),
+		Build: psql.Insert,
+	}
+}
+
+type insertOutboxMessage struct {
+	Rows bob.Expression
+}
+
+func (o insertOutboxMessage) args() iter.Seq[orm.ArgWithPosition] {
+	return func(yield func(arg orm.ArgWithPosition) bool) {
+		if !yield(orm.ArgWithPosition{
+			Name:       "rows",
+			Start:      71,
+			Stop:       83,
+			Expression: o.Rows,
+		}) {
+			return
+		}
+	}
+}
+
+func (o insertOutboxMessage) raw(from, to int) string {
+	return insertOutboxMessageSQL[from:to]
+}
+
+func (o insertOutboxMessage) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(insertOutboxMessageSQL, from, to, o.args())
+}
+
+func (o insertOutboxMessage) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(insertOutboxMessageSQL)).WriteSQL(ctx, w, d, start)
+}
+
+var updateTemplateSQL = formattedQueries_queries[2342:2440]
 
 type UpdateTemplateQuery = orm.ModExecQuery[*dialect.UpdateQuery, updateTemplate]
 
@@ -458,7 +685,7 @@ func (o updateTemplate) WriteSQL(ctx context.Context, w io.StringWriter, d bob.D
 	return o.subExpr(0, len(updateTemplateSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var deleteTemplateSQL = formattedQueries_queries[1726:1766]
+var deleteTemplateSQL = formattedQueries_queries[2461:2501]
 
 type DeleteTemplateQuery = orm.ModExecQuery[*dialect.DeleteQuery, deleteTemplate]
 
@@ -512,7 +739,7 @@ func (o deleteTemplate) WriteSQL(ctx context.Context, w io.StringWriter, d bob.D
 	return o.subExpr(0, len(deleteTemplateSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var insertTemplatePermissionSQL = formattedQueries_queries[1797:1877]
+var insertTemplatePermissionSQL = formattedQueries_queries[2532:2612]
 
 type InsertTemplatePermission_Rows = struct {
 	TemplateID     int
@@ -600,7 +827,7 @@ func (o insertTemplatePermission) WriteSQL(ctx context.Context, w io.StringWrite
 	return o.subExpr(0, len(insertTemplatePermissionSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var clearTemplatePermissionsSQL = formattedQueries_queries[1908:1963]
+var clearTemplatePermissionsSQL = formattedQueries_queries[2643:2698]
 
 type ClearTemplatePermissionsQuery = orm.ModExecQuery[*dialect.DeleteQuery, clearTemplatePermissions]
 
@@ -654,16 +881,15 @@ func (o clearTemplatePermissions) WriteSQL(ctx context.Context, w io.StringWrite
 	return o.subExpr(0, len(clearTemplatePermissionsSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var countTemplatesSQL = formattedQueries_queries[1984:2114]
+var countTemplatesSQL = formattedQueries_queries[2719:2830]
 
 type CountTemplatesQuery = orm.ModQuery[*dialect.SelectQuery, countTemplates, int64, []int64, countTemplatesTransformer]
 
-func CountTemplates(TargetScopeType string, SystemID int, Arg3 string) *CountTemplatesQuery {
+func CountTemplates(TargetScopeType string, Arg2 string) *CountTemplatesQuery {
 	var expressionTypArgs countTemplates
 
 	expressionTypArgs.TargetScopeType = psql.Arg(TargetScopeType)
-	expressionTypArgs.SystemID = psql.Arg(SystemID)
-	expressionTypArgs.Arg3 = psql.Arg(Arg3)
+	expressionTypArgs.Arg2 = psql.Arg(Arg2)
 
 	return &CountTemplatesQuery{
 		Query: orm.Query[countTemplates, int64, []int64, countTemplatesTransformer]{
@@ -679,7 +905,7 @@ func CountTemplates(TargetScopeType string, SystemID int, Arg3 string) *CountTem
 		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
 			q.AppendSelect(expressionTypArgs.subExpr(7, 15))
 			q.SetTable(expressionTypArgs.subExpr(21, 37))
-			q.AppendWhere(expressionTypArgs.subExpr(44, 130))
+			q.AppendWhere(expressionTypArgs.subExpr(44, 111))
 		}),
 		Build: psql.Select,
 	}
@@ -693,8 +919,7 @@ type countTemplatesTransformer = bob.SliceTransformer[int64, []int64]
 
 type countTemplates struct {
 	TargetScopeType bob.Expression
-	SystemID        bob.Expression
-	Arg3            bob.Expression
+	Arg2            bob.Expression
 }
 
 func (o countTemplates) args() iter.Seq[orm.ArgWithPosition] {
@@ -709,19 +934,10 @@ func (o countTemplates) args() iter.Seq[orm.ArgWithPosition] {
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "systemID",
-			Start:      83,
-			Stop:       85,
-			Expression: o.SystemID,
-		}) {
-			return
-		}
-
-		if !yield(orm.ArgWithPosition{
-			Name:       "arg3",
-			Start:      117,
-			Stop:       119,
-			Expression: o.Arg3,
+			Name:       "arg2",
+			Start:      98,
+			Stop:       100,
+			Expression: o.Arg2,
 		}) {
 			return
 		}
@@ -740,20 +956,19 @@ func (o countTemplates) WriteSQL(ctx context.Context, w io.StringWriter, d bob.D
 	return o.subExpr(0, len(countTemplatesSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var pageTemplatesSQL = formattedQueries_queries[2134:3212]
+var pageTemplatesSQL = formattedQueries_queries[2850:3913]
 
 type PageTemplatesQuery = orm.ModQuery[*dialect.SelectQuery, pageTemplates, PageTemplatesRow, []PageTemplatesRow, pageTemplatesTransformer]
 
-func PageTemplates(TargetScopeType string, SystemID int, Arg3 string, Arg4 string, Desc string, Arg6 int, Arg7 int) *PageTemplatesQuery {
+func PageTemplates(TargetScopeType string, Arg2 string, Arg3 string, Desc string, Arg5 int, Arg6 int) *PageTemplatesQuery {
 	var expressionTypArgs pageTemplates
 
 	expressionTypArgs.TargetScopeType = psql.Arg(TargetScopeType)
-	expressionTypArgs.SystemID = psql.Arg(SystemID)
+	expressionTypArgs.Arg2 = psql.Arg(Arg2)
 	expressionTypArgs.Arg3 = psql.Arg(Arg3)
-	expressionTypArgs.Arg4 = psql.Arg(Arg4)
 	expressionTypArgs.Desc = psql.Arg(Desc)
+	expressionTypArgs.Arg5 = psql.Arg(Arg5)
 	expressionTypArgs.Arg6 = psql.Arg(Arg6)
-	expressionTypArgs.Arg7 = psql.Arg(Arg7)
 
 	return &PageTemplatesQuery{
 		Query: orm.Query[pageTemplates, PageTemplatesRow, []PageTemplatesRow, pageTemplatesTransformer]{
@@ -768,13 +983,13 @@ func PageTemplates(TargetScopeType string, SystemID int, Arg3 string, Arg4 strin
 				return func(row *scan.Row) (any, error) {
 						var t PageTemplatesRow
 						row.ScheduleScanByIndex(0, &t.ID)
-						row.ScheduleScanByIndex(1, &t.SystemID)
-						row.ScheduleScanByIndex(2, &t.Name)
-						row.ScheduleScanByIndex(3, &t.TargetScopeType)
-						row.ScheduleScanByIndex(4, &t.Version)
-						row.ScheduleScanByIndex(5, &t.CreatedBy)
-						row.ScheduleScanByIndex(6, &t.CreatedAt)
-						row.ScheduleScanByIndex(7, &t.UpdatedAt)
+						row.ScheduleScanByIndex(1, &t.Name)
+						row.ScheduleScanByIndex(2, &t.TargetScopeType)
+						row.ScheduleScanByIndex(3, &t.Version)
+						row.ScheduleScanByIndex(4, &t.CreatedBy)
+						row.ScheduleScanByIndex(5, &t.CreatedAt)
+						row.ScheduleScanByIndex(6, &t.UpdatedAt)
+						row.ScheduleScanByIndex(7, &t.DefaultFor)
 						row.ScheduleScanByIndex(8, &t.Codes)
 						return &t, nil
 					}, func(v any) (PageTemplatesRow, error) {
@@ -783,173 +998,163 @@ func PageTemplates(TargetScopeType string, SystemID int, Arg3 string, Arg4 strin
 			},
 		},
 		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
-			q.AppendSelect(expressionTypArgs.subExpr(7, 373))
-			q.SetTable(expressionTypArgs.subExpr(390, 406))
-			q.AppendWhere(expressionTypArgs.subExpr(413, 499))
-			q.AppendOrder(expressionTypArgs.subExpr(509, 1047))
-			q.SetLimit(expressionTypArgs.subExpr(1054, 1061))
-			q.SetOffset(expressionTypArgs.subExpr(1070, 1077))
+			q.AppendSelect(expressionTypArgs.subExpr(7, 377))
+			q.SetTable(expressionTypArgs.subExpr(394, 410))
+			q.AppendWhere(expressionTypArgs.subExpr(417, 484))
+			q.AppendOrder(expressionTypArgs.subExpr(494, 1032))
+			q.SetLimit(expressionTypArgs.subExpr(1039, 1046))
+			q.SetOffset(expressionTypArgs.subExpr(1055, 1062))
 		}),
 		Build: psql.Select,
 	}
 }
 
 type PageTemplatesRow = struct {
-	ID              int       `db:"id"`
-	SystemID        int       `db:"system_id"`
-	Name            string    `db:"name"`
-	TargetScopeType string    `db:"target_scope_type"`
-	Version         int64     `db:"version"`
-	CreatedBy       int       `db:"created_by"`
-	CreatedAt       time.Time `db:"created_at"`
-	UpdatedAt       time.Time `db:"updated_at"`
-	Codes           []string  `db:"codes"`
+	ID              int              `db:"id"`
+	Name            string           `db:"name"`
+	TargetScopeType string           `db:"target_scope_type"`
+	Version         int64            `db:"version"`
+	CreatedBy       int              `db:"created_by"`
+	CreatedAt       time.Time        `db:"created_at"`
+	UpdatedAt       time.Time        `db:"updated_at"`
+	DefaultFor      sql.Null[string] `db:"default_for"`
+	Codes           []string         `db:"codes"`
 }
 
 type pageTemplatesTransformer = bob.SliceTransformer[PageTemplatesRow, []PageTemplatesRow]
 
 type pageTemplates struct {
 	TargetScopeType bob.Expression
-	SystemID        bob.Expression
+	Arg2            bob.Expression
 	Arg3            bob.Expression
-	Arg4            bob.Expression
 	Desc            bob.Expression
+	Arg5            bob.Expression
 	Arg6            bob.Expression
-	Arg7            bob.Expression
 }
 
 func (o pageTemplates) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "targetScopeType",
-			Start:      433,
-			Stop:       435,
+			Start:      437,
+			Stop:       439,
 			Expression: o.TargetScopeType,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "systemID",
-			Start:      452,
-			Stop:       454,
-			Expression: o.SystemID,
+			Name:       "arg2",
+			Start:      471,
+			Stop:       473,
+			Expression: o.Arg2,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg3",
-			Start:      486,
-			Stop:       488,
+			Start:      504,
+			Stop:       506,
 			Expression: o.Arg3,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "arg4",
-			Start:      519,
-			Stop:       521,
-			Expression: o.Arg4,
-		}) {
-			return
-		}
-
-		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      540,
-			Stop:       542,
+			Start:      525,
+			Stop:       527,
 			Expression: o.Desc,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "arg4",
-			Start:      587,
-			Stop:       589,
-			Expression: o.Arg4,
+			Name:       "arg3",
+			Start:      572,
+			Stop:       574,
+			Expression: o.Arg3,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      608,
-			Stop:       610,
+			Start:      593,
+			Stop:       595,
 			Expression: o.Desc,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "arg4",
-			Start:      657,
-			Stop:       659,
-			Expression: o.Arg4,
+			Name:       "arg3",
+			Start:      642,
+			Stop:       644,
+			Expression: o.Arg3,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      684,
-			Stop:       686,
+			Start:      669,
+			Stop:       671,
 			Expression: o.Desc,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "arg4",
-			Start:      737,
-			Stop:       739,
-			Expression: o.Arg4,
+			Name:       "arg3",
+			Start:      722,
+			Stop:       724,
+			Expression: o.Arg3,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      764,
-			Stop:       766,
+			Start:      749,
+			Stop:       751,
 			Expression: o.Desc,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "arg4",
-			Start:      819,
-			Stop:       821,
-			Expression: o.Arg4,
+			Name:       "arg3",
+			Start:      804,
+			Stop:       806,
+			Expression: o.Arg3,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      846,
-			Stop:       848,
+			Start:      831,
+			Stop:       833,
 			Expression: o.Desc,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "arg4",
-			Start:      899,
-			Stop:       901,
-			Expression: o.Arg4,
+			Name:       "arg3",
+			Start:      884,
+			Stop:       886,
+			Expression: o.Arg3,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      926,
-			Stop:       928,
+			Start:      911,
+			Stop:       913,
 			Expression: o.Desc,
 		}) {
 			return
@@ -957,8 +1162,8 @@ func (o pageTemplates) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      981,
-			Stop:       983,
+			Start:      966,
+			Stop:       968,
 			Expression: o.Desc,
 		}) {
 			return
@@ -966,27 +1171,27 @@ func (o pageTemplates) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      1019,
-			Stop:       1021,
+			Start:      1004,
+			Stop:       1006,
 			Expression: o.Desc,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "arg5",
+			Start:      1039,
+			Stop:       1041,
+			Expression: o.Arg5,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg6",
-			Start:      1054,
-			Stop:       1056,
+			Start:      1055,
+			Stop:       1057,
 			Expression: o.Arg6,
-		}) {
-			return
-		}
-
-		if !yield(orm.ArgWithPosition{
-			Name:       "arg7",
-			Start:      1070,
-			Stop:       1072,
-			Expression: o.Arg7,
 		}) {
 			return
 		}

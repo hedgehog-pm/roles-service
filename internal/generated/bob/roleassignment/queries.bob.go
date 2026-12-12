@@ -24,78 +24,15 @@ import (
 //go:embed queries.bob.sql
 var formattedQueries_queries string
 
-var lockAssignmentRoleSQL = formattedQueries_queries[156:201]
-
-type LockAssignmentRoleQuery = orm.ModQuery[*dialect.SelectQuery, lockAssignmentRole, int, []int, lockAssignmentRoleTransformer]
-
-func LockAssignmentRole(ID int) *LockAssignmentRoleQuery {
-	var expressionTypArgs lockAssignmentRole
-
-	expressionTypArgs.ID = psql.Arg(ID)
-
-	return &LockAssignmentRoleQuery{
-		Query: orm.Query[lockAssignmentRole, int, []int, lockAssignmentRoleTransformer]{
-			ExecQuery: orm.ExecQuery[lockAssignmentRole]{
-				BaseQuery: bob.BaseQuery[lockAssignmentRole]{
-					Expression: expressionTypArgs,
-					Dialect:    dialect.Dialect,
-					QueryType:  bob.QueryTypeSelect,
-				},
-			},
-			Scanner: scan.ColumnMapper[int]("id"),
-		},
-		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
-			q.AppendLock(clause.Lock{Strength: "UPDATE", Tables: []interface{}(nil), Wait: ""})
-			q.AppendSelect(expressionTypArgs.subExpr(7, 9))
-			q.SetTable(expressionTypArgs.subExpr(15, 20))
-			q.AppendWhere(expressionTypArgs.subExpr(27, 34))
-		}),
-		Build: psql.Select,
-	}
-}
-
-type LockAssignmentRoleRow = struct {
-	ID int `db:"id"`
-}
-
-type lockAssignmentRoleTransformer = bob.SliceTransformer[int, []int]
-
-type lockAssignmentRole struct {
-	ID bob.Expression
-}
-
-func (o lockAssignmentRole) args() iter.Seq[orm.ArgWithPosition] {
-	return func(yield func(arg orm.ArgWithPosition) bool) {
-		if !yield(orm.ArgWithPosition{
-			Name:       "id",
-			Start:      32,
-			Stop:       34,
-			Expression: o.ID,
-		}) {
-			return
-		}
-	}
-}
-
-func (o lockAssignmentRole) raw(from, to int) string {
-	return lockAssignmentRoleSQL[from:to]
-}
-
-func (o lockAssignmentRole) subExpr(from, to int) bob.Expression {
-	return orm.ArgsToExpression(lockAssignmentRoleSQL, from, to, o.args())
-}
-
-func (o lockAssignmentRole) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
-	return o.subExpr(0, len(lockAssignmentRoleSQL)).WriteSQL(ctx, w, d, start)
-}
-
-var insertAssignmentSQL = formattedQueries_queries[224:322]
+var insertAssignmentSQL = formattedQueries_queries[154:307]
 
 type InsertAssignment_Rows = struct {
 	RoleID     int
 	UserID     int
 	AssignedBy int
 	AssignedAt time.Time
+	TargetType string
+	TargetID   int
 }
 
 type InsertAssignmentQuery = orm.ModExecQuery[*dialect.InsertQuery, insertAssignment]
@@ -107,36 +44,50 @@ func InsertAssignment(Rows []InsertAssignment_Rows) *InsertAssignmentQuery {
 		expressions := make([]bob.Expression, len(Rows))
 		for i, child := range Rows {
 			expressions[i] = bob.ExpressionFunc(func(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
-				args := make([]any, 0, 4)
-				w.WriteString(insertAssignmentSQL[81:82])
+				args := make([]any, 0, 6)
+				w.WriteString(insertAssignmentSQL[105:106])
 				RoleIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.RoleID))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, RoleIDArgs...)
 
-				w.WriteString(insertAssignmentSQL[84:86])
+				w.WriteString(insertAssignmentSQL[108:110])
 				UserIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.UserID))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, UserIDArgs...)
 
-				w.WriteString(insertAssignmentSQL[88:90])
+				w.WriteString(insertAssignmentSQL[112:114])
 				AssignedByArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.AssignedBy))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, AssignedByArgs...)
 
-				w.WriteString(insertAssignmentSQL[92:94])
+				w.WriteString(insertAssignmentSQL[116:118])
 				AssignedAtArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.AssignedAt))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, AssignedAtArgs...)
 
-				w.WriteString(insertAssignmentSQL[96:97])
+				w.WriteString(insertAssignmentSQL[120:122])
+				TargetTypeArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.TargetType))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, TargetTypeArgs...)
+
+				w.WriteString(insertAssignmentSQL[124:126])
+				TargetIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.TargetID))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, TargetIDArgs...)
+
+				w.WriteString(insertAssignmentSQL[128:129])
 				return args, nil
 			})
 		}
@@ -152,13 +103,14 @@ func InsertAssignment(Rows []InsertAssignment_Rows) *InsertAssignmentQuery {
 			},
 		},
 		Mod: bob.ModFunc[*dialect.InsertQuery](func(q *dialect.InsertQuery) {
-			q.TableRef.Columns = []string{"role_id", "user_id", "assigned_by", "assigned_at"}
+			q.TableRef.Columns = []string{"role_id", "user_id", "assigned_by", "assigned_at", "target_type", "target_id"}
 			q.TableRef.Expression = expressionTypArgs.subExpr(12, 28)
 			q.Query = bob.BaseQuery[bob.Expression]{
-				Expression: expressionTypArgs.subExpr(74, 97),
+				Expression: expressionTypArgs.subExpr(98, 129),
 				Dialect:    dialect.Dialect,
 				QueryType:  bob.QueryTypeSelect,
 			}
+			q.SetConflict(expressionTypArgs.subExpr(131, 153))
 		}),
 		Build: psql.Insert,
 	}
@@ -172,8 +124,8 @@ func (o insertAssignment) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "rows",
-			Start:      81,
-			Stop:       97,
+			Start:      105,
+			Stop:       129,
 			Expression: o.Rows,
 		}) {
 			return
@@ -193,149 +145,157 @@ func (o insertAssignment) WriteSQL(ctx context.Context, w io.StringWriter, d bob
 	return o.subExpr(0, len(insertAssignmentSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var deleteAssignmentSQL = formattedQueries_queries[345:409]
+var deleteAssignmentsSQL = formattedQueries_queries[331:1076]
 
-type DeleteAssignmentQuery = orm.ModExecQuery[*dialect.DeleteQuery, deleteAssignment]
+type DeleteAssignmentsQuery = orm.ModQuery[*dialect.DeleteQuery, deleteAssignments, DeleteAssignmentsRow, []DeleteAssignmentsRow, deleteAssignmentsTransformer]
 
-func DeleteAssignment(RoleID int, UserID int) *DeleteAssignmentQuery {
-	var expressionTypArgs deleteAssignment
+func DeleteAssignments(UserID int, RoleID int, Arg3 string, WorkspaceID int) *DeleteAssignmentsQuery {
+	var expressionTypArgs deleteAssignments
 
-	expressionTypArgs.RoleID = psql.Arg(RoleID)
 	expressionTypArgs.UserID = psql.Arg(UserID)
+	expressionTypArgs.RoleID = psql.Arg(RoleID)
+	expressionTypArgs.Arg3 = psql.Arg(Arg3)
+	expressionTypArgs.WorkspaceID = psql.Arg(WorkspaceID)
 
-	return &DeleteAssignmentQuery{
-		ExecQuery: orm.ExecQuery[deleteAssignment]{
-			BaseQuery: bob.BaseQuery[deleteAssignment]{
-				Expression: expressionTypArgs,
-				Dialect:    dialect.Dialect,
-				QueryType:  bob.QueryTypeDelete,
+	return &DeleteAssignmentsQuery{
+		Query: orm.Query[deleteAssignments, DeleteAssignmentsRow, []DeleteAssignmentsRow, deleteAssignmentsTransformer]{
+			ExecQuery: orm.ExecQuery[deleteAssignments]{
+				BaseQuery: bob.BaseQuery[deleteAssignments]{
+					Expression: expressionTypArgs,
+					Dialect:    dialect.Dialect,
+					QueryType:  bob.QueryTypeDelete,
+				},
+			},
+			Scanner: func(context.Context, []string) (func(*scan.Row) (any, error), func(any) (DeleteAssignmentsRow, error)) {
+				return func(row *scan.Row) (any, error) {
+						var t DeleteAssignmentsRow
+						row.ScheduleScanByIndex(0, &t.RoleID)
+						row.ScheduleScanByIndex(1, &t.TargetType)
+						row.ScheduleScanByIndex(2, &t.TargetID)
+						row.ScheduleScanByIndex(3, &t.Kind)
+						row.ScheduleScanByIndex(4, &t.DeleteProjectAssignment)
+						return &t, nil
+					}, func(v any) (DeleteAssignmentsRow, error) {
+						return *v.(*DeleteAssignmentsRow), nil
+					}
 			},
 		},
 		Mod: bob.ModFunc[*dialect.DeleteQuery](func(q *dialect.DeleteQuery) {
-			q.Table.Expression = expressionTypArgs.subExpr(12, 28)
-			q.AppendWhere(expressionTypArgs.subExpr(35, 64))
+			q.Table.Expression = expressionTypArgs.subExpr(12, 30)
+			q.AppendTableRef(clause.TableRef{Expression: expressionTypArgs.subExpr(37, 44)})
+			q.AppendWhere(expressionTypArgs.subExpr(51, 401))
+			q.AppendReturning(expressionTypArgs.subExpr(412, 745))
 		}),
 		Build: psql.Delete,
 	}
 }
 
-type deleteAssignment struct {
-	RoleID bob.Expression
-	UserID bob.Expression
+type DeleteAssignmentsRow = struct {
+	RoleID                  int    `db:"role_id"`
+	TargetType              string `db:"target_type"`
+	TargetID                int    `db:"target_id"`
+	Kind                    string `db:"kind"`
+	DeleteProjectAssignment bool   `db:"delete_project_assignment"`
 }
 
-func (o deleteAssignment) args() iter.Seq[orm.ArgWithPosition] {
+type deleteAssignmentsTransformer = bob.SliceTransformer[DeleteAssignmentsRow, []DeleteAssignmentsRow]
+
+type deleteAssignments struct {
+	UserID      bob.Expression
+	RoleID      bob.Expression
+	Arg3        bob.Expression
+	WorkspaceID bob.Expression
+}
+
+func (o deleteAssignments) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
-			Name:       "roleID",
-			Start:      45,
-			Stop:       47,
-			Expression: o.RoleID,
-		}) {
-			return
-		}
-
-		if !yield(orm.ArgWithPosition{
 			Name:       "userID",
-			Start:      62,
-			Stop:       64,
+			Start:      84,
+			Stop:       86,
 			Expression: o.UserID,
 		}) {
 			return
 		}
-	}
-}
 
-func (o deleteAssignment) raw(from, to int) string {
-	return deleteAssignmentSQL[from:to]
-}
-
-func (o deleteAssignment) subExpr(from, to int) bob.Expression {
-	return orm.ArgsToExpression(deleteAssignmentSQL, from, to, o.args())
-}
-
-func (o deleteAssignment) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
-	return o.subExpr(0, len(deleteAssignmentSQL)).WriteSQL(ctx, w, d, start)
-}
-
-var listAssignmentsSQL = formattedQueries_queries[431:529]
-
-type ListAssignmentsQuery = orm.ModQuery[*dialect.SelectQuery, listAssignments, ListAssignmentsRow, []ListAssignmentsRow, listAssignmentsTransformer]
-
-func ListAssignments(RoleID int) *ListAssignmentsQuery {
-	var expressionTypArgs listAssignments
-
-	expressionTypArgs.RoleID = psql.Arg(RoleID)
-
-	return &ListAssignmentsQuery{
-		Query: orm.Query[listAssignments, ListAssignmentsRow, []ListAssignmentsRow, listAssignmentsTransformer]{
-			ExecQuery: orm.ExecQuery[listAssignments]{
-				BaseQuery: bob.BaseQuery[listAssignments]{
-					Expression: expressionTypArgs,
-					Dialect:    dialect.Dialect,
-					QueryType:  bob.QueryTypeSelect,
-				},
-			},
-			Scanner: func(context.Context, []string) (func(*scan.Row) (any, error), func(any) (ListAssignmentsRow, error)) {
-				return func(row *scan.Row) (any, error) {
-						var t ListAssignmentsRow
-						row.ScheduleScanByIndex(0, &t.UserID)
-						row.ScheduleScanByIndex(1, &t.AssignedBy)
-						row.ScheduleScanByIndex(2, &t.AssignedAt)
-						return &t, nil
-					}, func(v any) (ListAssignmentsRow, error) {
-						return *v.(*ListAssignmentsRow), nil
-					}
-			},
-		},
-		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
-			q.AppendSelect(expressionTypArgs.subExpr(7, 40))
-			q.SetTable(expressionTypArgs.subExpr(46, 62))
-			q.AppendWhere(expressionTypArgs.subExpr(69, 81))
-			q.AppendOrder(expressionTypArgs.subExpr(91, 98))
-		}),
-		Build: psql.Select,
-	}
-}
-
-type ListAssignmentsRow = struct {
-	UserID     int       `db:"user_id"`
-	AssignedBy int       `db:"assigned_by"`
-	AssignedAt time.Time `db:"assigned_at"`
-}
-
-type listAssignmentsTransformer = bob.SliceTransformer[ListAssignmentsRow, []ListAssignmentsRow]
-
-type listAssignments struct {
-	RoleID bob.Expression
-}
-
-func (o listAssignments) args() iter.Seq[orm.ArgWithPosition] {
-	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "roleID",
-			Start:      79,
-			Stop:       81,
+			Start:      96,
+			Stop:       98,
 			Expression: o.RoleID,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "roleID",
+			Start:      124,
+			Stop:       126,
+			Expression: o.RoleID,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "arg3",
+			Start:      163,
+			Stop:       165,
+			Expression: o.Arg3,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "workspaceID",
+			Start:      191,
+			Stop:       193,
+			Expression: o.WorkspaceID,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "roleID",
+			Start:      220,
+			Stop:       222,
+			Expression: o.RoleID,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "arg3",
+			Start:      245,
+			Stop:       247,
+			Expression: o.Arg3,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "workspaceID",
+			Start:      382,
+			Stop:       384,
+			Expression: o.WorkspaceID,
 		}) {
 			return
 		}
 	}
 }
 
-func (o listAssignments) raw(from, to int) string {
-	return listAssignmentsSQL[from:to]
+func (o deleteAssignments) raw(from, to int) string {
+	return deleteAssignmentsSQL[from:to]
 }
 
-func (o listAssignments) subExpr(from, to int) bob.Expression {
-	return orm.ArgsToExpression(listAssignmentsSQL, from, to, o.args())
+func (o deleteAssignments) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(deleteAssignmentsSQL, from, to, o.args())
 }
 
-func (o listAssignments) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
-	return o.subExpr(0, len(listAssignmentsSQL)).WriteSQL(ctx, w, d, start)
+func (o deleteAssignments) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(deleteAssignmentsSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var insertOutboxMessageSQL = formattedQueries_queries[555:639]
+var insertOutboxMessageSQL = formattedQueries_queries[1102:1217]
 
 type InsertOutboxMessage_Rows = struct {
 	EventType   string
@@ -353,28 +313,28 @@ func InsertOutboxMessage(Rows []InsertOutboxMessage_Rows) *InsertOutboxMessageQu
 		for i, child := range Rows {
 			expressions[i] = bob.ExpressionFunc(func(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
 				args := make([]any, 0, 3)
-				w.WriteString(insertOutboxMessageSQL[71:72])
+				w.WriteString(insertOutboxMessageSQL[86:87])
 				EventTypeArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.EventType))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, EventTypeArgs...)
 
-				w.WriteString(insertOutboxMessageSQL[74:76])
+				w.WriteString(insertOutboxMessageSQL[89:91])
 				AggregateIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.AggregateID))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, AggregateIDArgs...)
 
-				w.WriteString(insertOutboxMessageSQL[78:80])
+				w.WriteString(insertOutboxMessageSQL[93:95])
 				PayloadArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.Payload))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, PayloadArgs...)
 
-				w.WriteString(insertOutboxMessageSQL[82:83])
+				w.WriteString(insertOutboxMessageSQL[97:114])
 				return args, nil
 			})
 		}
@@ -390,10 +350,10 @@ func InsertOutboxMessage(Rows []InsertOutboxMessage_Rows) *InsertOutboxMessageQu
 			},
 		},
 		Mod: bob.ModFunc[*dialect.InsertQuery](func(q *dialect.InsertQuery) {
-			q.TableRef.Columns = []string{"event_type", "aggregate_id", "payload"}
+			q.TableRef.Columns = []string{"event_type", "aggregate_id", "payload", "spicedb_batch"}
 			q.TableRef.Expression = expressionTypArgs.subExpr(12, 27)
 			q.Query = bob.BaseQuery[bob.Expression]{
-				Expression: expressionTypArgs.subExpr(64, 83),
+				Expression: expressionTypArgs.subExpr(79, 114),
 				Dialect:    dialect.Dialect,
 				QueryType:  bob.QueryTypeSelect,
 			}
@@ -410,8 +370,8 @@ func (o insertOutboxMessage) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "rows",
-			Start:      71,
-			Stop:       83,
+			Start:      86,
+			Stop:       114,
 			Expression: o.Rows,
 		}) {
 			return
@@ -431,15 +391,17 @@ func (o insertOutboxMessage) WriteSQL(ctx context.Context, w io.StringWriter, d 
 	return o.subExpr(0, len(insertOutboxMessageSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var getAssignmentSQL = formattedQueries_queries[659:759]
+var getAssignmentSQL = formattedQueries_queries[1237:1626]
 
 type GetAssignmentQuery = orm.ModQuery[*dialect.SelectQuery, getAssignment, GetAssignmentRow, []GetAssignmentRow, getAssignmentTransformer]
 
-func GetAssignment(RoleID int, UserID int) *GetAssignmentQuery {
+func GetAssignment(RoleID int, UserID int, TargetType string, TargetID int) *GetAssignmentQuery {
 	var expressionTypArgs getAssignment
 
 	expressionTypArgs.RoleID = psql.Arg(RoleID)
 	expressionTypArgs.UserID = psql.Arg(UserID)
+	expressionTypArgs.TargetType = psql.Arg(TargetType)
+	expressionTypArgs.TargetID = psql.Arg(TargetID)
 
 	return &GetAssignmentQuery{
 		Query: orm.Query[getAssignment, GetAssignmentRow, []GetAssignmentRow, getAssignmentTransformer]{
@@ -457,6 +419,8 @@ func GetAssignment(RoleID int, UserID int) *GetAssignmentQuery {
 						row.ScheduleScanByIndex(1, &t.UserID)
 						row.ScheduleScanByIndex(2, &t.AssignedBy)
 						row.ScheduleScanByIndex(3, &t.AssignedAt)
+						row.ScheduleScanByIndex(4, &t.TargetType)
+						row.ScheduleScanByIndex(5, &t.TargetID)
 						return &t, nil
 					}, func(v any) (GetAssignmentRow, error) {
 						return *v.(*GetAssignmentRow), nil
@@ -464,9 +428,9 @@ func GetAssignment(RoleID int, UserID int) *GetAssignmentQuery {
 			},
 		},
 		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
-			q.AppendSelect(expressionTypArgs.subExpr(7, 46))
-			q.SetTable(expressionTypArgs.subExpr(52, 68))
-			q.AppendWhere(expressionTypArgs.subExpr(75, 100))
+			q.AppendSelect(expressionTypArgs.subExpr(7, 291))
+			q.SetTable(expressionTypArgs.subExpr(297, 313))
+			q.AppendWhere(expressionTypArgs.subExpr(320, 389))
 		}),
 		Build: psql.Select,
 	}
@@ -477,21 +441,25 @@ type GetAssignmentRow = struct {
 	UserID     int       `db:"user_id"`
 	AssignedBy int       `db:"assigned_by"`
 	AssignedAt time.Time `db:"assigned_at"`
+	TargetType string    `db:"target_type"`
+	TargetID   int       `db:"target_id"`
 }
 
 type getAssignmentTransformer = bob.SliceTransformer[GetAssignmentRow, []GetAssignmentRow]
 
 type getAssignment struct {
-	RoleID bob.Expression
-	UserID bob.Expression
+	RoleID     bob.Expression
+	UserID     bob.Expression
+	TargetType bob.Expression
+	TargetID   bob.Expression
 }
 
 func (o getAssignment) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "roleID",
-			Start:      83,
-			Stop:       85,
+			Start:      330,
+			Stop:       332,
 			Expression: o.RoleID,
 		}) {
 			return
@@ -499,9 +467,27 @@ func (o getAssignment) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "userID",
-			Start:      98,
-			Stop:       100,
+			Start:      347,
+			Stop:       349,
 			Expression: o.UserID,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "targetType",
+			Start:      368,
+			Stop:       370,
+			Expression: o.TargetType,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "targetID",
+			Start:      387,
+			Stop:       389,
+			Expression: o.TargetID,
 		}) {
 			return
 		}
@@ -520,17 +506,17 @@ func (o getAssignment) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Di
 	return o.subExpr(0, len(getAssignmentSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var countAssignmentsSQL = formattedQueries_queries[782:992]
+var countAssignmentsSQL = formattedQueries_queries[1649:1812]
 
 type CountAssignmentsQuery = orm.ModQuery[*dialect.SelectQuery, countAssignments, int64, []int64, countAssignmentsTransformer]
 
-func CountAssignments(RoleID int, UserID int, ScopeType string, ScopeID int) *CountAssignmentsQuery {
+func CountAssignments(RoleID int, UserID int, TargetType string, TargetID int) *CountAssignmentsQuery {
 	var expressionTypArgs countAssignments
 
 	expressionTypArgs.RoleID = psql.Arg(RoleID)
 	expressionTypArgs.UserID = psql.Arg(UserID)
-	expressionTypArgs.ScopeType = psql.Arg(ScopeType)
-	expressionTypArgs.ScopeID = psql.Arg(ScopeID)
+	expressionTypArgs.TargetType = psql.Arg(TargetType)
+	expressionTypArgs.TargetID = psql.Arg(TargetID)
 
 	return &CountAssignmentsQuery{
 		Query: orm.Query[countAssignments, int64, []int64, countAssignmentsTransformer]{
@@ -545,8 +531,8 @@ func CountAssignments(RoleID int, UserID int, ScopeType string, ScopeID int) *Co
 		},
 		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
 			q.AppendSelect(expressionTypArgs.subExpr(7, 15))
-			q.SetTable(expressionTypArgs.subExpr(21, 70))
-			q.AppendWhere(expressionTypArgs.subExpr(78, 209))
+			q.SetTable(expressionTypArgs.subExpr(21, 39))
+			q.AppendWhere(expressionTypArgs.subExpr(46, 163))
 		}),
 		Build: psql.Select,
 	}
@@ -559,18 +545,18 @@ type CountAssignmentsRow = struct {
 type countAssignmentsTransformer = bob.SliceTransformer[int64, []int64]
 
 type countAssignments struct {
-	RoleID    bob.Expression
-	UserID    bob.Expression
-	ScopeType bob.Expression
-	ScopeID   bob.Expression
+	RoleID     bob.Expression
+	UserID     bob.Expression
+	TargetType bob.Expression
+	TargetID   bob.Expression
 }
 
 func (o countAssignments) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "roleID",
-			Start:      78,
-			Stop:       80,
+			Start:      47,
+			Stop:       49,
 			Expression: o.RoleID,
 		}) {
 			return
@@ -578,8 +564,8 @@ func (o countAssignments) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "roleID",
-			Start:      102,
-			Stop:       104,
+			Start:      75,
+			Stop:       77,
 			Expression: o.RoleID,
 		}) {
 			return
@@ -587,8 +573,8 @@ func (o countAssignments) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "userID",
-			Start:      111,
-			Stop:       113,
+			Start:      84,
+			Stop:       86,
 			Expression: o.UserID,
 		}) {
 			return
@@ -596,45 +582,27 @@ func (o countAssignments) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "userID",
-			Start:      135,
-			Stop:       137,
+			Start:      112,
+			Stop:       114,
 			Expression: o.UserID,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "scopeType",
-			Start:      144,
-			Stop:       146,
-			Expression: o.ScopeType,
+			Name:       "targetType",
+			Start:      140,
+			Stop:       142,
+			Expression: o.TargetType,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "scopeType",
-			Start:      173,
-			Stop:       175,
-			Expression: o.ScopeType,
-		}) {
-			return
-		}
-
-		if !yield(orm.ArgWithPosition{
-			Name:       "scopeID",
-			Start:      182,
-			Stop:       184,
-			Expression: o.ScopeID,
-		}) {
-			return
-		}
-
-		if !yield(orm.ArgWithPosition{
-			Name:       "scopeID",
-			Start:      207,
-			Stop:       209,
-			Expression: o.ScopeID,
+			Name:       "targetID",
+			Start:      161,
+			Stop:       163,
+			Expression: o.TargetID,
 		}) {
 			return
 		}
@@ -653,17 +621,17 @@ func (o countAssignments) WriteSQL(ctx context.Context, w io.StringWriter, d bob
 	return o.subExpr(0, len(countAssignmentsSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var pageAssignmentsSQL = formattedQueries_queries[1014:1367]
+var pageAssignmentsSQL = formattedQueries_queries[1834:2347]
 
 type PageAssignmentsQuery = orm.ModQuery[*dialect.SelectQuery, pageAssignments, PageAssignmentsRow, []PageAssignmentsRow, pageAssignmentsTransformer]
 
-func PageAssignments(RoleID int, UserID int, ScopeType string, ScopeID int, Arg5 int, Arg6 int) *PageAssignmentsQuery {
+func PageAssignments(RoleID int, UserID int, TargetType string, TargetID int, Arg5 int, Arg6 int) *PageAssignmentsQuery {
 	var expressionTypArgs pageAssignments
 
 	expressionTypArgs.RoleID = psql.Arg(RoleID)
 	expressionTypArgs.UserID = psql.Arg(UserID)
-	expressionTypArgs.ScopeType = psql.Arg(ScopeType)
-	expressionTypArgs.ScopeID = psql.Arg(ScopeID)
+	expressionTypArgs.TargetType = psql.Arg(TargetType)
+	expressionTypArgs.TargetID = psql.Arg(TargetID)
 	expressionTypArgs.Arg5 = psql.Arg(Arg5)
 	expressionTypArgs.Arg6 = psql.Arg(Arg6)
 
@@ -683,9 +651,10 @@ func PageAssignments(RoleID int, UserID int, ScopeType string, ScopeID int, Arg5
 						row.ScheduleScanByIndex(1, &t.UserID)
 						row.ScheduleScanByIndex(2, &t.AssignedBy)
 						row.ScheduleScanByIndex(3, &t.AssignedAt)
-						row.ScheduleScanByIndex(4, &t.RoleName)
-						row.ScheduleScanByIndex(5, &t.ScopeType)
-						row.ScheduleScanByIndex(6, &t.ScopeID)
+						row.ScheduleScanByIndex(4, &t.TargetType)
+						row.ScheduleScanByIndex(5, &t.TargetID)
+						row.ScheduleScanByIndex(6, &t.RoleName)
+						row.ScheduleScanByIndex(7, &t.WorkspaceID)
 						return &t, nil
 					}, func(v any) (PageAssignmentsRow, error) {
 						return *v.(*PageAssignmentsRow), nil
@@ -693,44 +662,45 @@ func PageAssignments(RoleID int, UserID int, ScopeType string, ScopeID int, Arg5
 			},
 		},
 		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
-			q.AppendSelect(expressionTypArgs.subExpr(7, 98))
-			q.SetTable(expressionTypArgs.subExpr(104, 153))
-			q.AppendWhere(expressionTypArgs.subExpr(161, 292))
-			q.AppendOrder(expressionTypArgs.subExpr(303, 322))
-			q.SetLimit(expressionTypArgs.subExpr(329, 336))
-			q.SetOffset(expressionTypArgs.subExpr(345, 352))
+			q.AppendSelect(expressionTypArgs.subExpr(7, 271))
+			q.SetTable(expressionTypArgs.subExpr(277, 328))
+			q.AppendWhere(expressionTypArgs.subExpr(335, 452))
+			q.AppendOrder(expressionTypArgs.subExpr(462, 482))
+			q.SetLimit(expressionTypArgs.subExpr(489, 496))
+			q.SetOffset(expressionTypArgs.subExpr(505, 512))
 		}),
 		Build: psql.Select,
 	}
 }
 
 type PageAssignmentsRow = struct {
-	RoleID     int       `db:"role_id"`
-	UserID     int       `db:"user_id"`
-	AssignedBy int       `db:"assigned_by"`
-	AssignedAt time.Time `db:"assigned_at"`
-	RoleName   string    `db:"role_name"`
-	ScopeType  string    `db:"scope_type"`
-	ScopeID    int       `db:"scope_id"`
+	RoleID      int       `db:"role_id"`
+	UserID      int       `db:"user_id"`
+	AssignedBy  int       `db:"assigned_by"`
+	AssignedAt  time.Time `db:"assigned_at"`
+	TargetType  string    `db:"target_type"`
+	TargetID    int       `db:"target_id"`
+	RoleName    string    `db:"role_name"`
+	WorkspaceID int       `db:"workspace_id"`
 }
 
 type pageAssignmentsTransformer = bob.SliceTransformer[PageAssignmentsRow, []PageAssignmentsRow]
 
 type pageAssignments struct {
-	RoleID    bob.Expression
-	UserID    bob.Expression
-	ScopeType bob.Expression
-	ScopeID   bob.Expression
-	Arg5      bob.Expression
-	Arg6      bob.Expression
+	RoleID     bob.Expression
+	UserID     bob.Expression
+	TargetType bob.Expression
+	TargetID   bob.Expression
+	Arg5       bob.Expression
+	Arg6       bob.Expression
 }
 
 func (o pageAssignments) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "roleID",
-			Start:      161,
-			Stop:       163,
+			Start:      336,
+			Stop:       338,
 			Expression: o.RoleID,
 		}) {
 			return
@@ -738,8 +708,8 @@ func (o pageAssignments) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "roleID",
-			Start:      185,
-			Stop:       187,
+			Start:      364,
+			Stop:       366,
 			Expression: o.RoleID,
 		}) {
 			return
@@ -747,8 +717,8 @@ func (o pageAssignments) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "userID",
-			Start:      194,
-			Stop:       196,
+			Start:      373,
+			Stop:       375,
 			Expression: o.UserID,
 		}) {
 			return
@@ -756,53 +726,35 @@ func (o pageAssignments) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "userID",
-			Start:      218,
-			Stop:       220,
+			Start:      401,
+			Stop:       403,
 			Expression: o.UserID,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "scopeType",
-			Start:      227,
-			Stop:       229,
-			Expression: o.ScopeType,
+			Name:       "targetType",
+			Start:      429,
+			Stop:       431,
+			Expression: o.TargetType,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "scopeType",
-			Start:      256,
-			Stop:       258,
-			Expression: o.ScopeType,
-		}) {
-			return
-		}
-
-		if !yield(orm.ArgWithPosition{
-			Name:       "scopeID",
-			Start:      265,
-			Stop:       267,
-			Expression: o.ScopeID,
-		}) {
-			return
-		}
-
-		if !yield(orm.ArgWithPosition{
-			Name:       "scopeID",
-			Start:      290,
-			Stop:       292,
-			Expression: o.ScopeID,
+			Name:       "targetID",
+			Start:      450,
+			Stop:       452,
+			Expression: o.TargetID,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg5",
-			Start:      329,
-			Stop:       331,
+			Start:      489,
+			Stop:       491,
 			Expression: o.Arg5,
 		}) {
 			return
@@ -810,8 +762,8 @@ func (o pageAssignments) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg6",
-			Start:      345,
-			Stop:       347,
+			Start:      505,
+			Stop:       507,
 			Expression: o.Arg6,
 		}) {
 			return
@@ -829,4 +781,601 @@ func (o pageAssignments) subExpr(from, to int) bob.Expression {
 
 func (o pageAssignments) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
 	return o.subExpr(0, len(pageAssignmentsSQL)).WriteSQL(ctx, w, d, start)
+}
+
+var isMemberSQL = formattedQueries_queries[2362:2551]
+
+type IsMemberQuery = orm.ModQuery[*dialect.SelectQuery, isMember, bool, []bool, isMemberTransformer]
+
+func IsMember(UserID int, TargetType string, TargetID int, Kind string) *IsMemberQuery {
+	var expressionTypArgs isMember
+
+	expressionTypArgs.UserID = psql.Arg(UserID)
+	expressionTypArgs.TargetType = psql.Arg(TargetType)
+	expressionTypArgs.TargetID = psql.Arg(TargetID)
+	expressionTypArgs.Kind = psql.Arg(Kind)
+
+	return &IsMemberQuery{
+		Query: orm.Query[isMember, bool, []bool, isMemberTransformer]{
+			ExecQuery: orm.ExecQuery[isMember]{
+				BaseQuery: bob.BaseQuery[isMember]{
+					Expression: expressionTypArgs,
+					Dialect:    dialect.Dialect,
+					QueryType:  bob.QueryTypeSelect,
+				},
+			},
+			Scanner: scan.ColumnMapper[bool]("member"),
+		},
+		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
+			q.AppendSelect(expressionTypArgs.subExpr(7, 189))
+		}),
+		Build: psql.Select,
+	}
+}
+
+type IsMemberRow = struct {
+	Member bool `db:"member"`
+}
+
+type isMemberTransformer = bob.SliceTransformer[bool, []bool]
+
+type isMember struct {
+	UserID     bob.Expression
+	TargetType bob.Expression
+	TargetID   bob.Expression
+	Kind       bob.Expression
+}
+
+func (o isMember) args() iter.Seq[orm.ArgWithPosition] {
+	return func(yield func(arg orm.ArgWithPosition) bool) {
+		if !yield(orm.ArgWithPosition{
+			Name:       "userID",
+			Start:      106,
+			Stop:       108,
+			Expression: o.UserID,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "targetType",
+			Start:      129,
+			Stop:       131,
+			Expression: o.TargetType,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "targetID",
+			Start:      150,
+			Stop:       152,
+			Expression: o.TargetID,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "kind",
+			Start:      166,
+			Stop:       168,
+			Expression: o.Kind,
+		}) {
+			return
+		}
+	}
+}
+
+func (o isMember) raw(from, to int) string {
+	return isMemberSQL[from:to]
+}
+
+func (o isMember) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(isMemberSQL, from, to, o.args())
+}
+
+func (o isMember) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(isMemberSQL)).WriteSQL(ctx, w, d, start)
+}
+
+var registerWorkspaceSQL = formattedQueries_queries[2575:2708]
+
+type RegisterWorkspace_Rows = struct {
+	ID []int
+}
+
+type RegisterWorkspaceQuery = orm.ModExecQuery[*dialect.InsertQuery, registerWorkspace]
+
+func RegisterWorkspace(Rows []RegisterWorkspace_Rows) *RegisterWorkspaceQuery {
+	var expressionTypArgs registerWorkspace
+
+	expressionTypArgs.Rows = func() bob.Expression {
+		expressions := make([]bob.Expression, len(Rows))
+		for i, child := range Rows {
+			expressions[i] = bob.ExpressionFunc(func(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+				args := make([]any, 0, 1)
+				w.WriteString(registerWorkspaceSQL[40:41])
+				IDArgs, err := bob.Express(ctx, w, d, start+len(args), expr.ToArgs(child.ID...))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, IDArgs...)
+
+				w.WriteString(registerWorkspaceSQL[43:44])
+				return args, nil
+			})
+		}
+		return expr.Join{Exprs: expressions, Sep: ", "}
+	}()
+
+	return &RegisterWorkspaceQuery{
+		ExecQuery: orm.ExecQuery[registerWorkspace]{
+			BaseQuery: bob.BaseQuery[registerWorkspace]{
+				Expression: expressionTypArgs,
+				Dialect:    dialect.Dialect,
+				QueryType:  bob.QueryTypeInsert,
+			},
+		},
+		Mod: bob.ModFunc[*dialect.InsertQuery](func(q *dialect.InsertQuery) {
+			q.TableRef.Columns = []string{"id"}
+			q.TableRef.Expression = expressionTypArgs.subExpr(12, 27)
+			q.Query = bob.BaseQuery[bob.Expression]{
+				Expression: expressionTypArgs.subExpr(33, 44),
+				Dialect:    dialect.Dialect,
+				QueryType:  bob.QueryTypeSelect,
+			}
+			q.SetConflict(expressionTypArgs.subExpr(46, 133))
+		}),
+		Build: psql.Insert,
+	}
+}
+
+type registerWorkspace struct {
+	Rows bob.Expression
+}
+
+func (o registerWorkspace) args() iter.Seq[orm.ArgWithPosition] {
+	return func(yield func(arg orm.ArgWithPosition) bool) {
+		if !yield(orm.ArgWithPosition{
+			Name:       "rows",
+			Start:      40,
+			Stop:       44,
+			Expression: o.Rows,
+		}) {
+			return
+		}
+	}
+}
+
+func (o registerWorkspace) raw(from, to int) string {
+	return registerWorkspaceSQL[from:to]
+}
+
+func (o registerWorkspace) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(registerWorkspaceSQL, from, to, o.args())
+}
+
+func (o registerWorkspace) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(registerWorkspaceSQL)).WriteSQL(ctx, w, d, start)
+}
+
+var lockWorkspaceSQL = formattedQueries_queries[2728:2783]
+
+type LockWorkspaceQuery = orm.ModQuery[*dialect.SelectQuery, lockWorkspace, int, []int, lockWorkspaceTransformer]
+
+func LockWorkspace(ID int) *LockWorkspaceQuery {
+	var expressionTypArgs lockWorkspace
+
+	expressionTypArgs.ID = psql.Arg(ID)
+
+	return &LockWorkspaceQuery{
+		Query: orm.Query[lockWorkspace, int, []int, lockWorkspaceTransformer]{
+			ExecQuery: orm.ExecQuery[lockWorkspace]{
+				BaseQuery: bob.BaseQuery[lockWorkspace]{
+					Expression: expressionTypArgs,
+					Dialect:    dialect.Dialect,
+					QueryType:  bob.QueryTypeSelect,
+				},
+			},
+			Scanner: scan.ColumnMapper[int]("id"),
+		},
+		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
+			q.AppendLock(clause.Lock{Strength: "UPDATE", Tables: []interface{}(nil), Wait: ""})
+			q.AppendSelect(expressionTypArgs.subExpr(7, 9))
+			q.SetTable(expressionTypArgs.subExpr(15, 30))
+			q.AppendWhere(expressionTypArgs.subExpr(37, 44))
+		}),
+		Build: psql.Select,
+	}
+}
+
+type LockWorkspaceRow = struct {
+	ID int `db:"id"`
+}
+
+type lockWorkspaceTransformer = bob.SliceTransformer[int, []int]
+
+type lockWorkspace struct {
+	ID bob.Expression
+}
+
+func (o lockWorkspace) args() iter.Seq[orm.ArgWithPosition] {
+	return func(yield func(arg orm.ArgWithPosition) bool) {
+		if !yield(orm.ArgWithPosition{
+			Name:       "id",
+			Start:      42,
+			Stop:       44,
+			Expression: o.ID,
+		}) {
+			return
+		}
+	}
+}
+
+func (o lockWorkspace) raw(from, to int) string {
+	return lockWorkspaceSQL[from:to]
+}
+
+func (o lockWorkspace) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(lockWorkspaceSQL, from, to, o.args())
+}
+
+func (o lockWorkspace) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(lockWorkspaceSQL)).WriteSQL(ctx, w, d, start)
+}
+
+var registerProjectSQL = formattedQueries_queries[2805:3007]
+
+type RegisterProject_Rows = struct {
+	ID          int
+	WorkspaceID int
+}
+
+type RegisterProjectQuery = orm.ModExecQuery[*dialect.InsertQuery, registerProject]
+
+func RegisterProject(Rows []RegisterProject_Rows) *RegisterProjectQuery {
+	var expressionTypArgs registerProject
+
+	expressionTypArgs.Rows = func() bob.Expression {
+		expressions := make([]bob.Expression, len(Rows))
+		for i, child := range Rows {
+			expressions[i] = bob.ExpressionFunc(func(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+				args := make([]any, 0, 2)
+				w.WriteString(registerProjectSQL[52:53])
+				IDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.ID))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, IDArgs...)
+
+				w.WriteString(registerProjectSQL[55:57])
+				WorkspaceIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.WorkspaceID))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, WorkspaceIDArgs...)
+
+				w.WriteString(registerProjectSQL[59:60])
+				return args, nil
+			})
+		}
+		return expr.Join{Exprs: expressions, Sep: ", "}
+	}()
+
+	return &RegisterProjectQuery{
+		ExecQuery: orm.ExecQuery[registerProject]{
+			BaseQuery: bob.BaseQuery[registerProject]{
+				Expression: expressionTypArgs,
+				Dialect:    dialect.Dialect,
+				QueryType:  bob.QueryTypeInsert,
+			},
+		},
+		Mod: bob.ModFunc[*dialect.InsertQuery](func(q *dialect.InsertQuery) {
+			q.TableRef.Columns = []string{"id", "workspace_id"}
+			q.TableRef.Expression = expressionTypArgs.subExpr(12, 25)
+			q.Query = bob.BaseQuery[bob.Expression]{
+				Expression: expressionTypArgs.subExpr(45, 60),
+				Dialect:    dialect.Dialect,
+				QueryType:  bob.QueryTypeSelect,
+			}
+			q.SetConflict(expressionTypArgs.subExpr(62, 202))
+		}),
+		Build: psql.Insert,
+	}
+}
+
+type registerProject struct {
+	Rows bob.Expression
+}
+
+func (o registerProject) args() iter.Seq[orm.ArgWithPosition] {
+	return func(yield func(arg orm.ArgWithPosition) bool) {
+		if !yield(orm.ArgWithPosition{
+			Name:       "rows",
+			Start:      52,
+			Stop:       60,
+			Expression: o.Rows,
+		}) {
+			return
+		}
+	}
+}
+
+func (o registerProject) raw(from, to int) string {
+	return registerProjectSQL[from:to]
+}
+
+func (o registerProject) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(registerProjectSQL, from, to, o.args())
+}
+
+func (o registerProject) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(registerProjectSQL)).WriteSQL(ctx, w, d, start)
+}
+
+var projectWorkspaceSQL = formattedQueries_queries[3030:3082]
+
+type ProjectWorkspaceQuery = orm.ModQuery[*dialect.SelectQuery, projectWorkspace, int, []int, projectWorkspaceTransformer]
+
+func ProjectWorkspace(ID int) *ProjectWorkspaceQuery {
+	var expressionTypArgs projectWorkspace
+
+	expressionTypArgs.ID = psql.Arg(ID)
+
+	return &ProjectWorkspaceQuery{
+		Query: orm.Query[projectWorkspace, int, []int, projectWorkspaceTransformer]{
+			ExecQuery: orm.ExecQuery[projectWorkspace]{
+				BaseQuery: bob.BaseQuery[projectWorkspace]{
+					Expression: expressionTypArgs,
+					Dialect:    dialect.Dialect,
+					QueryType:  bob.QueryTypeSelect,
+				},
+			},
+			Scanner: scan.ColumnMapper[int]("workspace_id"),
+		},
+		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
+			q.AppendSelect(expressionTypArgs.subExpr(7, 19))
+			q.SetTable(expressionTypArgs.subExpr(25, 38))
+			q.AppendWhere(expressionTypArgs.subExpr(45, 52))
+		}),
+		Build: psql.Select,
+	}
+}
+
+type ProjectWorkspaceRow = struct {
+	WorkspaceID int `db:"workspace_id"`
+}
+
+type projectWorkspaceTransformer = bob.SliceTransformer[int, []int]
+
+type projectWorkspace struct {
+	ID bob.Expression
+}
+
+func (o projectWorkspace) args() iter.Seq[orm.ArgWithPosition] {
+	return func(yield func(arg orm.ArgWithPosition) bool) {
+		if !yield(orm.ArgWithPosition{
+			Name:       "id",
+			Start:      50,
+			Stop:       52,
+			Expression: o.ID,
+		}) {
+			return
+		}
+	}
+}
+
+func (o projectWorkspace) raw(from, to int) string {
+	return projectWorkspaceSQL[from:to]
+}
+
+func (o projectWorkspace) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(projectWorkspaceSQL, from, to, o.args())
+}
+
+func (o projectWorkspace) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(projectWorkspaceSQL)).WriteSQL(ctx, w, d, start)
+}
+
+var recordEventSQL = formattedQueries_queries[3100:3254]
+
+type RecordEvent_Rows = struct {
+	EventID    string
+	Operation  string
+	TargetType string
+	TargetID   int
+	UserID     int
+	RoleID     int
+}
+
+type RecordEventQuery = orm.ModExecQuery[*dialect.InsertQuery, recordEvent]
+
+func RecordEvent(Rows []RecordEvent_Rows) *RecordEventQuery {
+	var expressionTypArgs recordEvent
+
+	expressionTypArgs.Rows = func() bob.Expression {
+		expressions := make([]bob.Expression, len(Rows))
+		for i, child := range Rows {
+			expressions[i] = bob.ExpressionFunc(func(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+				args := make([]any, 0, 6)
+				w.WriteString(recordEventSQL[106:107])
+				EventIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.EventID))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, EventIDArgs...)
+
+				w.WriteString(recordEventSQL[109:111])
+				OperationArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.Operation))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, OperationArgs...)
+
+				w.WriteString(recordEventSQL[113:115])
+				TargetTypeArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.TargetType))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, TargetTypeArgs...)
+
+				w.WriteString(recordEventSQL[117:119])
+				TargetIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.TargetID))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, TargetIDArgs...)
+
+				w.WriteString(recordEventSQL[121:123])
+				UserIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.UserID))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, UserIDArgs...)
+
+				w.WriteString(recordEventSQL[125:127])
+				RoleIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.RoleID))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, RoleIDArgs...)
+
+				w.WriteString(recordEventSQL[129:130])
+				return args, nil
+			})
+		}
+		return expr.Join{Exprs: expressions, Sep: ", "}
+	}()
+
+	return &RecordEventQuery{
+		ExecQuery: orm.ExecQuery[recordEvent]{
+			BaseQuery: bob.BaseQuery[recordEvent]{
+				Expression: expressionTypArgs,
+				Dialect:    dialect.Dialect,
+				QueryType:  bob.QueryTypeInsert,
+			},
+		},
+		Mod: bob.ModFunc[*dialect.InsertQuery](func(q *dialect.InsertQuery) {
+			q.TableRef.Columns = []string{"event_id", "operation", "target_type", "target_id", "user_id", "role_id"}
+			q.TableRef.Expression = expressionTypArgs.subExpr(12, 34)
+			q.Query = bob.BaseQuery[bob.Expression]{
+				Expression: expressionTypArgs.subExpr(99, 130),
+				Dialect:    dialect.Dialect,
+				QueryType:  bob.QueryTypeSelect,
+			}
+			q.SetConflict(expressionTypArgs.subExpr(132, 154))
+		}),
+		Build: psql.Insert,
+	}
+}
+
+type recordEvent struct {
+	Rows bob.Expression
+}
+
+func (o recordEvent) args() iter.Seq[orm.ArgWithPosition] {
+	return func(yield func(arg orm.ArgWithPosition) bool) {
+		if !yield(orm.ArgWithPosition{
+			Name:       "rows",
+			Start:      106,
+			Stop:       130,
+			Expression: o.Rows,
+		}) {
+			return
+		}
+	}
+}
+
+func (o recordEvent) raw(from, to int) string {
+	return recordEventSQL[from:to]
+}
+
+func (o recordEvent) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(recordEventSQL, from, to, o.args())
+}
+
+func (o recordEvent) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(recordEventSQL)).WriteSQL(ctx, w, d, start)
+}
+
+var getEventSQL = formattedQueries_queries[3269:3634]
+
+type GetEventQuery = orm.ModQuery[*dialect.SelectQuery, getEvent, GetEventRow, []GetEventRow, getEventTransformer]
+
+func GetEvent(EventID string) *GetEventQuery {
+	var expressionTypArgs getEvent
+
+	expressionTypArgs.EventID = psql.Arg(EventID)
+
+	return &GetEventQuery{
+		Query: orm.Query[getEvent, GetEventRow, []GetEventRow, getEventTransformer]{
+			ExecQuery: orm.ExecQuery[getEvent]{
+				BaseQuery: bob.BaseQuery[getEvent]{
+					Expression: expressionTypArgs,
+					Dialect:    dialect.Dialect,
+					QueryType:  bob.QueryTypeSelect,
+				},
+			},
+			Scanner: func(context.Context, []string) (func(*scan.Row) (any, error), func(any) (GetEventRow, error)) {
+				return func(row *scan.Row) (any, error) {
+						var t GetEventRow
+						row.ScheduleScanByIndex(0, &t.EventID)
+						row.ScheduleScanByIndex(1, &t.Operation)
+						row.ScheduleScanByIndex(2, &t.TargetType)
+						row.ScheduleScanByIndex(3, &t.TargetID)
+						row.ScheduleScanByIndex(4, &t.UserID)
+						row.ScheduleScanByIndex(5, &t.RoleID)
+						return &t, nil
+					}, func(v any) (GetEventRow, error) {
+						return *v.(*GetEventRow), nil
+					}
+			},
+		},
+		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
+			q.AppendSelect(expressionTypArgs.subExpr(7, 317))
+			q.SetTable(expressionTypArgs.subExpr(323, 345))
+			q.AppendWhere(expressionTypArgs.subExpr(352, 365))
+		}),
+		Build: psql.Select,
+	}
+}
+
+type GetEventRow = struct {
+	EventID    string `db:"event_id"`
+	Operation  string `db:"operation"`
+	TargetType string `db:"target_type"`
+	TargetID   int    `db:"target_id"`
+	UserID     int    `db:"user_id"`
+	RoleID     int    `db:"role_id"`
+}
+
+type getEventTransformer = bob.SliceTransformer[GetEventRow, []GetEventRow]
+
+type getEvent struct {
+	EventID bob.Expression
+}
+
+func (o getEvent) args() iter.Seq[orm.ArgWithPosition] {
+	return func(yield func(arg orm.ArgWithPosition) bool) {
+		if !yield(orm.ArgWithPosition{
+			Name:       "eventID",
+			Start:      363,
+			Stop:       365,
+			Expression: o.EventID,
+		}) {
+			return
+		}
+	}
+}
+
+func (o getEvent) raw(from, to int) string {
+	return getEventSQL[from:to]
+}
+
+func (o getEvent) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(getEventSQL, from, to, o.args())
+}
+
+func (o getEvent) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(getEventSQL)).WriteSQL(ctx, w, d, start)
 }

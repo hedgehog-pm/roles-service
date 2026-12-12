@@ -1,0 +1,372 @@
+openapi: 3.0.3
+info:
+  title: Roles Service role-assignments
+  version: 2.0.0
+paths:
+  /system/roles/{role_id}/assignments:
+    $ref: '#/x-paths/system-role'
+  /system/roles/{role_id}/assignments/{user_id}:
+    $ref: '#/x-paths/system-assignment'
+  /system/role-assignments:
+    $ref: '#/x-paths/system-all'
+  /system/participants/{user_id}/role-assignments:
+    $ref: '#/x-paths/system-user'
+  /workspaces/{workspace_id}/roles/{role_id}/assignments:
+    $ref: '#/x-paths/workspace-role'
+  /workspaces/{workspace_id}/roles/{role_id}/assignments/{user_id}:
+    $ref: '#/x-paths/workspace-assignment'
+  /workspaces/{workspace_id}/role-assignments:
+    $ref: '#/x-paths/workspace-all'
+  /workspaces/{workspace_id}/participants/{user_id}/role-assignments:
+    $ref: '#/x-paths/workspace-user'
+  /projects/{project_id}/roles/{role_id}/assignments:
+    $ref: '#/x-paths/project-role'
+  /projects/{project_id}/roles/{role_id}/assignments/{user_id}:
+    $ref: '#/x-paths/project-assignment'
+  /projects/{project_id}/role-assignments:
+    $ref: '#/x-paths/project-all'
+  /projects/{project_id}/participants/{user_id}/role-assignments:
+    $ref: '#/x-paths/project-user'
+components:
+  schemas:
+    RoleAssignment:
+      type: object
+      additionalProperties: false
+      required: [role_id, user_id, target_type, target_id, assigned_by, assigned_at]
+      properties:
+        role_id: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        user_id: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        target_type: { $ref: '../common/openapi.yaml#/components/schemas/ScopeType' }
+        target_id: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        assigned_by: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        assigned_at: { type: string, format: date-time }
+    AssignmentPage:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/RoleAssignment' } }
+        total: { type: integer, format: int64 }
+        limit: { type: integer }
+        offset: { type: integer }
+    UserRoleAssignment:
+      type: object
+      additionalProperties: false
+      required: [role_id, user_id, target_type, target_id, assigned_by, assigned_at, role_name]
+      properties:
+        role_id: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        user_id: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        target_type: { $ref: '../common/openapi.yaml#/components/schemas/ScopeType' }
+        target_id: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        assigned_by: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        assigned_at: { type: string, format: date-time }
+        role_name: { type: string }
+        workspace_id: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+    UserRoleAssignmentPage:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/UserRoleAssignment' } }
+        total: { type: integer, format: int64 }
+        limit: { type: integer }
+        offset: { type: integer }
+x-paths:
+  system-role:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/RoleID'
+    get:
+      operationId: ListSystemRoleAssignments
+      tags: [Назначения]
+      summary: Показать, кому назначена роль в системе
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/Limit'
+        - $ref: '../common/openapi.yaml#/components/parameters/Offset'
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssignmentPage' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  system-assignment:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/RoleID'
+      - $ref: '../common/openapi.yaml#/components/parameters/UserID'
+    put:
+      operationId: AssignSystemRole
+      tags: [Назначения]
+      summary: Назначить пользователю роль в системе
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleAssignment' }
+        '201':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleAssignment' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: '../common/openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+    delete:
+      operationId: RevokeSystemRole
+      tags: [Назначения]
+      summary: Снять с пользователя роль в системе
+      responses:
+        '204': { description: "" }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: '../common/openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  system-all:
+    get:
+      operationId: ListSystemAssignments
+      tags: [Назначения]
+      summary: Получить все назначения в системе
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/Limit'
+        - $ref: '../common/openapi.yaml#/components/parameters/Offset'
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserRoleAssignmentPage' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  system-user:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/UserID'
+    get:
+      operationId: ListSystemUserAssignments
+      tags: [Назначения]
+      summary: Получить назначения пользователя в системе
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/Limit'
+        - $ref: '../common/openapi.yaml#/components/parameters/Offset'
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserRoleAssignmentPage' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  workspace-role:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/WorkspaceID'
+      - $ref: '../common/openapi.yaml#/components/parameters/RoleID'
+    get:
+      operationId: ListWorkspaceRoleAssignments
+      tags: [Назначения]
+      summary: Показать, кому назначена роль в рабочем пространстве
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/Limit'
+        - $ref: '../common/openapi.yaml#/components/parameters/Offset'
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssignmentPage' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  workspace-assignment:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/WorkspaceID'
+      - $ref: '../common/openapi.yaml#/components/parameters/RoleID'
+      - $ref: '../common/openapi.yaml#/components/parameters/UserID'
+    put:
+      operationId: AssignWorkspaceRole
+      tags: [Назначения]
+      summary: Назначить пользователю роль в рабочем пространстве
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleAssignment' }
+        '201':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleAssignment' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: '../common/openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+    delete:
+      operationId: RevokeWorkspaceRole
+      tags: [Назначения]
+      summary: Снять с пользователя роль в рабочем пространстве
+      responses:
+        '204': { description: "" }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: '../common/openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  workspace-all:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/WorkspaceID'
+    get:
+      operationId: ListWorkspaceAssignments
+      tags: [Назначения]
+      summary: Получить все назначения в рабочем пространстве
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/Limit'
+        - $ref: '../common/openapi.yaml#/components/parameters/Offset'
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserRoleAssignmentPage' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  workspace-user:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/WorkspaceID'
+      - $ref: '../common/openapi.yaml#/components/parameters/UserID'
+    get:
+      operationId: ListWorkspaceUserAssignments
+      tags: [Назначения]
+      summary: Получить назначения пользователя в рабочем пространстве
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/Limit'
+        - $ref: '../common/openapi.yaml#/components/parameters/Offset'
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserRoleAssignmentPage' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  project-role:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/ProjectID'
+      - $ref: '../common/openapi.yaml#/components/parameters/RoleID'
+    get:
+      operationId: ListProjectRoleAssignments
+      tags: [Назначения]
+      summary: Показать, кому назначена роль в проекте
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/Limit'
+        - $ref: '../common/openapi.yaml#/components/parameters/Offset'
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssignmentPage' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  project-assignment:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/ProjectID'
+      - $ref: '../common/openapi.yaml#/components/parameters/RoleID'
+      - $ref: '../common/openapi.yaml#/components/parameters/UserID'
+    put:
+      operationId: AssignProjectRole
+      tags: [Назначения]
+      summary: Назначить пользователю роль в проекте
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleAssignment' }
+        '201':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleAssignment' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: '../common/openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+    delete:
+      operationId: RevokeProjectRole
+      tags: [Назначения]
+      summary: Снять с пользователя роль в проекте
+      responses:
+        '204': { description: "" }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: '../common/openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  project-all:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/ProjectID'
+    get:
+      operationId: ListProjectAssignments
+      tags: [Назначения]
+      summary: Получить все назначения в проекте
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/Limit'
+        - $ref: '../common/openapi.yaml#/components/parameters/Offset'
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserRoleAssignmentPage' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  project-user:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/ProjectID'
+      - $ref: '../common/openapi.yaml#/components/parameters/UserID'
+    get:
+      operationId: ListProjectUserAssignments
+      tags: [Назначения]
+      summary: Получить назначения пользователя в проекте
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/Limit'
+        - $ref: '../common/openapi.yaml#/components/parameters/Offset'
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserRoleAssignmentPage' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }

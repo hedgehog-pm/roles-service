@@ -8,29 +8,25 @@ import (
 
 	"github.com/hedgehog-pm/roles-service/internal/domain"
 	rolesdb "github.com/hedgehog-pm/roles-service/internal/generated/bob/role"
+	"github.com/hedgehog-pm/roles-service/internal/outbox"
 	"github.com/hedgehog-pm/roles-service/internal/storage/postgres"
 )
 
-type rolePayload struct {
-	RoleID    int                     `json:"role_id"`
-	ScopeType domain.ScopeType        `json:"scope_type"`
-	ScopeID   int                     `json:"scope_id"`
-	Version   int64                   `json:"version"`
-	Codes     []domain.PermissionCode `json:"codes"`
+func rolePayload(role *domain.Role) outbox.Role {
+	return outbox.Role{
+		RoleID: role.ID, ScopeType: role.Permissions.ScopeType(), WorkspaceID: role.DefinedIn.WorkspaceID(),
+		Kind: role.Kind, Version: role.Version, Codes: role.Permissions.Codes(),
+	}
 }
 
-func roleEvent(ctx context.Context, tx executor, kind string, role *domain.Role) error {
-	return event(ctx, tx, kind, role.ID, rolePayload{RoleID: role.ID, ScopeType: role.Scope.Type(), ScopeID: role.Scope.ID(), Version: role.Version, Codes: role.Permissions.Codes()})
-}
-
-func event(ctx context.Context, tx executor, kind string, id int, payload any) error {
+func roleEvent(ctx context.Context, tx postgres.CommandExecutor, kind string, payload outbox.Role) error {
 	data, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
 
 	_, err = postgres.QueryExec(ctx, tx, rolesdb.InsertOutboxMessage([]rolesdb.InsertOutboxMessage_Rows{{
-		EventType: kind, AggregateID: id, Payload: types.NewJSON(json.RawMessage(data)),
+		EventType: kind, AggregateID: payload.RoleID, Payload: types.NewJSON(json.RawMessage(data)),
 	}}))
 
 	return err

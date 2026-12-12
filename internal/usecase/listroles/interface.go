@@ -9,7 +9,7 @@ import (
 
 type (
 	reader interface {
-		Page(ctx context.Context, scope domain.ScopeRef, options Params) (pagination.Page[*domain.Role], error)
+		Page(ctx context.Context, scopeType domain.ScopeType, workspaceID int, options Params) (pagination.Page[*domain.Role], error)
 	}
 	transactor interface {
 		InReadTx(ctx context.Context, fn func(context.Context) error) error

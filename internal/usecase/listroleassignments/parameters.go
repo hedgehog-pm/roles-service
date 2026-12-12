@@ -9,18 +9,18 @@ import (
 
 type (
 	Params struct {
-		RoleID    int
-		UserID    int
-		ScopeType domain.ScopeType
-		ScopeID   int
+		RoleID int
+		UserID int
+		Target domain.Scope
 		pagination.Pagination
 	}
 	Assignment struct {
-		RoleID     int
-		UserID     int
-		RoleName   string
-		Scope      domain.ScopeRef
-		AssignedBy int
-		AssignedAt time.Time
+		RoleID      int
+		UserID      int
+		RoleName    string
+		Target      domain.Scope
+		WorkspaceID int
+		AssignedBy  int
+		AssignedAt  time.Time
 	}
 )

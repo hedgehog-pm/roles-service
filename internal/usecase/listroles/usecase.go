@@ -23,8 +23,9 @@ func New(reader reader, transactor transactor, catalog domain.PermissionCatalog)
 	return &Usecase{reader: reader, transactor: transactor, catalog: catalog}
 }
 
-func (s *Usecase) Do(ctx context.Context, scope domain.ScopeRef, options Params) (pagination.Page[*domain.Role], error) {
-	if _, err := domain.NewScopeRef(scope.Type(), scope.ID()); err != nil {
+func (s *Usecase) Do(ctx context.Context, catalog domain.RoleCatalog, options Params) (pagination.Page[*domain.Role], error) {
+	definedIn, err := catalog.DefinedIn()
+	if err != nil {
 		return pagination.Page[*domain.Role]{}, err
 	}
 
@@ -33,17 +34,17 @@ func (s *Usecase) Do(ctx context.Context, scope domain.ScopeRef, options Params)
 	}
 
 	if options.PermissionCode != "" {
-		if _, err := s.catalog.NewSet(scope.Type(), []domain.PermissionCode{options.PermissionCode}); err != nil {
+		if _, err := s.catalog.NewSet(catalog.ScopeType(), []domain.PermissionCode{options.PermissionCode}); err != nil {
 			return pagination.Page[*domain.Role]{}, err
 		}
 	}
 
 	var result pagination.Page[*domain.Role]
 
-	err := s.transactor.InReadTx(ctx, func(ctx context.Context) error {
+	err = s.transactor.InReadTx(ctx, func(ctx context.Context) error {
 		var err error
 
-		result, err = s.reader.Page(ctx, scope, options)
+		result, err = s.reader.Page(ctx, catalog.ScopeType(), definedIn.WorkspaceID(), options)
 
 		return err
 	})

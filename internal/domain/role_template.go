@@ -1,14 +1,10 @@
 package domain
 
-import (
-	"strings"
-	"time"
-	"unicode/utf8"
-)
+import "time"
 
 type RoleTemplate struct {
 	ID              int
-	SystemID        int
+	DefaultFor      RoleKind
 	Name            string
 	TargetScopeType ScopeType
 	Permissions     PermissionSet
@@ -19,19 +15,14 @@ type RoleTemplate struct {
 }
 
 func NewRoleTemplate(
-	systemID int,
 	name string,
 	targetScopeType ScopeType,
 	permissions PermissionSet,
 	createdBy int,
 ) (*RoleTemplate, error) {
-	if systemID <= 0 {
-		return nil, NewError(CodeInvalidInput, "system ID must be positive")
-	}
-
-	name = strings.TrimSpace(name)
-	if name == "" || utf8.RuneCountInString(name) > 200 {
-		return nil, FieldError(CodeInvalidInput, "name", "name must contain 1 to 200 Unicode characters")
+	name, err := roleName(name)
+	if err != nil {
+		return nil, err
 	}
 
 	switch targetScopeType {
@@ -46,10 +37,6 @@ func NewRoleTemplate(
 		)
 	}
 
-	if permissions.codes == nil {
-		return nil, FieldError(CodeEmptyPermissions, "permission_codes", "at least one permission is required")
-	}
-
 	if len(permissions.codes) == 0 {
 		return nil, FieldError(CodeEmptyPermissions, "permission_codes", "at least one permission is required")
 	}
@@ -61,7 +48,6 @@ func NewRoleTemplate(
 	now := time.Now().UTC()
 
 	return &RoleTemplate{
-		SystemID:        systemID,
 		Name:            name,
 		TargetScopeType: targetScopeType,
 		Permissions:     permissions,
@@ -72,42 +58,27 @@ func NewRoleTemplate(
 	}, nil
 }
 
-func (t *RoleTemplate) Rename(name string) error {
-	name = strings.TrimSpace(name)
-	if name == "" || utf8.RuneCountInString(name) > 200 {
-		return FieldError(CodeInvalidInput, "name", "name must contain 1 to 200 Unicode characters")
+func (t *RoleTemplate) Update(name string, permissions PermissionSet) error {
+	name, err := roleName(name)
+	if err != nil {
+		return err
 	}
 
-	if name == t.Name {
-		return nil
-	}
-
-	t.Name = name
-	t.Version++
-	t.UpdatedAt = time.Now().UTC()
-
-	return nil
-}
-
-func (t *RoleTemplate) SetPermissions(permissions PermissionSet) error {
 	if permissions.ScopeType() != t.TargetScopeType {
 		return NewError(CodeInvalidInput,
 			"permissions scope does not match template target scope",
 		)
 	}
 
-	if permissions.codes == nil {
-		return FieldError(CodeEmptyPermissions, "permission_codes", "at least one permission is required")
-	}
-
 	if len(permissions.codes) == 0 {
 		return FieldError(CodeEmptyPermissions, "permission_codes", "at least one permission is required")
 	}
 
-	if t.Permissions.Equal(permissions) {
+	if name == t.Name && t.Permissions.Equal(permissions) {
 		return nil
 	}
 
+	t.Name = name
 	t.Permissions = permissions
 	t.Version++
 	t.UpdatedAt = time.Now().UTC()

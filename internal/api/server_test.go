@@ -7,7 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	generated "github.com/hedgehog-pm/roles-service/internal/generated/api"
+	"github.com/labstack/echo/v5"
+
+	generated "github.com/hedgehog-pm/roles-service/internal/generated/api/permissions"
 )
 
 type permissionHandlerStub struct {
@@ -23,15 +25,23 @@ func (h *permissionHandlerStub) ListPermissions(ctx context.Context, _ generated
 	return generated.ListPermissions200JSONResponse{}, nil
 }
 
+func permissionServer(t *testing.T) (*echo.Echo, *permissionHandlerStub) {
+	t.Helper()
+
+	handler := &permissionHandlerStub{}
+
+	server, err := NewServer(&RoleHandler{}, &RoleTemplateHandler{}, &RoleAssignmentHandler{}, handler)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return server, handler
+}
+
 func TestServerDevelopmentActor(t *testing.T) {
 	for _, authorization := range []string{"", "Bearer invalid-token"} {
 		t.Run(authorization, func(t *testing.T) {
-			handler := &permissionHandlerStub{}
-
-			server, err := NewServer(handler)
-			if err != nil {
-				t.Fatal(err)
-			}
+			server, handler := permissionServer(t)
 
 			server.Use(DevelopmentActor())
 
@@ -51,12 +61,7 @@ func TestServerDevelopmentActor(t *testing.T) {
 func TestServerRequestValidation(t *testing.T) {
 	for _, target := range []string{"/permissions", "/permissions?scope_type=unknown"} {
 		t.Run(target, func(t *testing.T) {
-			handler := &permissionHandlerStub{}
-
-			server, err := NewServer(handler)
-			if err != nil {
-				t.Fatal(err)
-			}
+			server, handler := permissionServer(t)
 
 			server.Use(DevelopmentActor())
 

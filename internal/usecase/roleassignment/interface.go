@@ -7,9 +7,7 @@ import (
 )
 
 type repository interface {
-	Ensure(ctx context.Context, value domain.RoleAssignment) (Result, error)
-	Revoke(ctx context.Context, roleID, userID int) error
-	ListAssignments(ctx context.Context, roleID int) ([]domain.RoleAssignment, error)
+	Revoke(ctx context.Context, roleID, userID int, target domain.Scope) error
 }
 type transactor interface {
 	InTx(ctx context.Context, fn func(context.Context) error) error

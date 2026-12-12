@@ -8,7 +8,7 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"github.com/hedgehog-pm/roles-service/internal/domain"
-	generated "github.com/hedgehog-pm/roles-service/internal/generated/api"
+	generated "github.com/hedgehog-pm/roles-service/internal/generated/api/common"
 )
 
 func HTTPErrorHandler(c *echo.Context, err error) {
@@ -33,6 +33,8 @@ func errorResponse(err error) (int, generated.Error) {
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
 		status = http.StatusNotFound
+	case errors.Is(err, domain.ErrProtected):
+		return http.StatusForbidden, generated.Error{Code: "protected", Message: domain.ErrProtected.Error()}
 	case errors.Is(err, domain.ErrConflict):
 		status = http.StatusConflict
 	default:

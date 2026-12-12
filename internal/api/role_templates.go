@@ -6,7 +6,7 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/hedgehog-pm/roles-service/internal/domain"
-	generated "github.com/hedgehog-pm/roles-service/internal/generated/api"
+	generated "github.com/hedgehog-pm/roles-service/internal/generated/api/roletemplates"
 	"github.com/hedgehog-pm/roles-service/internal/pagination"
 	"github.com/hedgehog-pm/roles-service/internal/usecase/createtemplate"
 	"github.com/hedgehog-pm/roles-service/internal/usecase/permission"
@@ -15,82 +15,116 @@ import (
 )
 
 type RoleTemplateHandler struct {
-	createtemplate *createtemplate.Usecase
-	updatetemplate *updatetemplate.Usecase
 	templates      *roletemplate.Usecase
+	createTemplate *createtemplate.Usecase
+	updateTemplate *updatetemplate.Usecase
 	permissions    *permission.Usecase
 }
 
-func (h *RoleTemplateHandler) templateDTO(v *domain.RoleTemplate) generated.RoleTemplate {
-	return generated.RoleTemplate{ID: v.ID, Name: v.Name, Permissions: permissionDTO(h.permissions, v.Permissions), Version: v.Version, CreatedBy: v.CreatedBy, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt, SystemID: v.SystemID, TargetScopeType: generated.ScopeType(v.TargetScopeType)}
+func NewRoleTemplateHandler(
+	templates *roletemplate.Usecase,
+	createTemplate *createtemplate.Usecase,
+	updateTemplate *updatetemplate.Usecase,
+	permissions *permission.Usecase,
+) *RoleTemplateHandler {
+	return &RoleTemplateHandler{
+		templates:      templates,
+		createTemplate: createTemplate,
+		updateTemplate: updateTemplate,
+		permissions:    permissions,
+	}
 }
 
-func (h *RoleTemplateHandler) CreateTemplate(ctx context.Context, request generated.CreateTemplateRequestObject) (generated.CreateTemplateResponseObject, error) {
+func (handler *RoleTemplateHandler) CreateTemplate(
+	ctx context.Context,
+	request generated.CreateTemplateRequestObject,
+) (generated.CreateTemplateResponseObject, error) {
 	actor := actorID(ctx)
+	body := request.Body
 
-	value, err := h.createtemplate.Do(ctx, actor, createtemplate.Params{Name: request.Body.Name, PermissionCodes: permissionCodes(request.Body.PermissionCodes), SystemID: request.Body.SystemID, TargetScopeType: domain.ScopeType(request.Body.TargetScopeType)})
+	value, err := handler.createTemplate.Do(ctx, actor, createtemplate.Params{
+		Name:            body.Name,
+		TargetScopeType: domain.ScopeType(body.TargetScopeType),
+		PermissionCodes: domain.PermissionCodes(body.PermissionCodes),
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	return generated.CreateTemplate201JSONResponse(h.templateDTO(value)), nil
+	return generated.CreateTemplate201JSONResponse(handler.templateDTO(value)), nil
 }
 
-func (h *RoleTemplateHandler) GetTemplate(ctx context.Context, request generated.GetTemplateRequestObject) (generated.GetTemplateResponseObject, error) {
-	if err := h.templates.CheckSystem(ctx, request.ID, request.Params.SystemID); err != nil {
-		return nil, err
-	}
-
-	value, err := h.templates.Get(ctx, request.ID)
+func (handler *RoleTemplateHandler) GetTemplate(
+	ctx context.Context,
+	request generated.GetTemplateRequestObject,
+) (generated.GetTemplateResponseObject, error) {
+	value, err := handler.templates.Get(ctx, request.ID)
 	if err != nil {
 		return nil, err
 	}
 
-	return generated.GetTemplate200JSONResponse(h.templateDTO(value)), nil
+	return generated.GetTemplate200JSONResponse(handler.templateDTO(value)), nil
 }
 
-func (h *RoleTemplateHandler) UpdateTemplate(ctx context.Context, request generated.UpdateTemplateRequestObject) (generated.UpdateTemplateResponseObject, error) {
-	if err := h.templates.CheckSystem(ctx, request.ID, request.Params.SystemID); err != nil {
-		return nil, err
-	}
-
+func (handler *RoleTemplateHandler) UpdateTemplate(
+	ctx context.Context,
+	request generated.UpdateTemplateRequestObject,
+) (generated.UpdateTemplateResponseObject, error) {
 	actor := actorID(ctx)
+	body := request.Body
 
-	value, err := h.updatetemplate.Do(ctx, actor, updatetemplate.Params{ID: request.ID, Version: request.Body.ExpectedVersion, Name: request.Body.Name, PermissionCodes: permissionCodes(request.Body.PermissionCodes)})
+	value, err := handler.updateTemplate.Do(ctx, actor, updatetemplate.Params{
+		ID:              request.ID,
+		Version:         body.ExpectedVersion,
+		Name:            body.Name,
+		PermissionCodes: domain.PermissionCodes(body.PermissionCodes),
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	return generated.UpdateTemplate200JSONResponse(h.templateDTO(value)), nil
+	return generated.UpdateTemplate200JSONResponse(handler.templateDTO(value)), nil
 }
 
-func (h *RoleTemplateHandler) DeleteTemplate(ctx context.Context, request generated.DeleteTemplateRequestObject) (generated.DeleteTemplateResponseObject, error) {
-	if err := h.templates.CheckSystem(ctx, request.ID, request.Params.SystemID); err != nil {
-		return nil, err
-	}
-
+func (handler *RoleTemplateHandler) DeleteTemplate(
+	ctx context.Context,
+	request generated.DeleteTemplateRequestObject,
+) (generated.DeleteTemplateResponseObject, error) {
 	actor := actorID(ctx)
 
-	if err := h.templates.Delete(ctx, actor, request.ID, request.Params.ExpectedVersion); err != nil {
+	if err := handler.templates.Delete(ctx, actor, request.ID, request.Params.ExpectedVersion); err != nil {
 		return nil, err
 	}
 
 	return generated.DeleteTemplate204Response{}, nil
 }
 
-func (h *RoleTemplateHandler) ListTemplates(ctx context.Context, request generated.ListTemplatesRequestObject) (generated.ListTemplatesResponseObject, error) {
-	filter := roletemplate.Filter{SystemID: request.Params.SystemID, TargetScopeType: domain.ScopeType(request.Params.TargetScopeType)}
+func (handler *RoleTemplateHandler) ListTemplates(
+	ctx context.Context,
+	request generated.ListTemplatesRequestObject,
+) (generated.ListTemplatesResponseObject, error) {
+	params := request.Params
+	filter := roletemplate.Filter{TargetScopeType: domain.ScopeType(params.TargetScopeType)}
+	options := pagination.Options{
+		Pagination: pageParams(params.Limit, params.Offset),
+		Search:     lo.FromPtr(params.Search),
+		Sort:       string(lo.FromPtr(params.Sort)),
+		Direction:  string(lo.FromPtr(params.Direction)),
+	}
 
-	options := pagination.Options{Pagination: pageParams(request.Params.Limit, request.Params.Offset), Search: lo.FromPtr(request.Params.Search), Sort: string(lo.FromPtr(request.Params.Sort)), Direction: string(lo.FromPtr(request.Params.Direction))}
-
-	values, err := h.templates.Page(ctx, filter, options)
+	values, err := handler.templates.Page(ctx, filter, options)
 	if err != nil {
 		return nil, err
 	}
 
-	result := generated.ListTemplates200JSONResponse{Items: make([]generated.RoleTemplate, 0, len(values.Items)), Total: values.Total, Limit: values.Limit, Offset: values.Offset}
+	result := generated.ListTemplates200JSONResponse{
+		Items:  make([]generated.RoleTemplate, 0, len(values.Items)),
+		Total:  values.Total,
+		Limit:  values.Limit,
+		Offset: values.Offset,
+	}
 	for _, v := range values.Items {
-		result.Items = append(result.Items, h.templateDTO(v))
+		result.Items = append(result.Items, handler.templateDTO(v))
 	}
 
 	return result, nil

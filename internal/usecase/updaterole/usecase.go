@@ -17,6 +17,7 @@ func New(repository repository, transactor transactor, catalog domain.Permission
 }
 
 type Params struct {
+	Catalog         domain.RoleCatalog
 	ID              int
 	Version         int64
 	Name            string
@@ -40,28 +41,26 @@ func (s *Usecase) Do(ctx context.Context, actorID int, input Params) (*domain.Ro
 			return err
 		}
 
+		if !input.Catalog.Contains(value) {
+			return domain.ErrNotFound
+		}
+
 		if value.Version != input.Version {
 			return domain.ErrConflict
 		}
 
-		permissions, err := s.catalog.NewSet(value.Scope.Type(), input.PermissionCodes)
+		permissions, err := s.catalog.NewSet(value.Permissions.ScopeType(), input.PermissionCodes)
 		if err != nil {
 			return err
 		}
 
-		if err = value.Rename(input.Name); err != nil {
+		previous := value.Permissions
+
+		if err := value.Update(input.Name, permissions); err != nil {
 			return err
 		}
 
-		if err = value.SetPermissions(permissions); err != nil {
-			return err
-		}
-
-		if value.Version != input.Version {
-			value.Version = input.Version + 1
-		}
-
-		if err = s.repository.Update(ctx, value, input.Version); err != nil {
+		if err := s.repository.Update(ctx, value, input.Version, previous); err != nil {
 			return err
 		}
 

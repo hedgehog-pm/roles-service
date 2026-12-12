@@ -4,80 +4,263 @@ import (
 	"context"
 
 	"github.com/hedgehog-pm/roles-service/internal/domain"
-	generated "github.com/hedgehog-pm/roles-service/internal/generated/api"
+	"github.com/hedgehog-pm/roles-service/internal/generated/api/common"
+	generated "github.com/hedgehog-pm/roles-service/internal/generated/api/roleassignments"
+	"github.com/hedgehog-pm/roles-service/internal/pagination"
+	"github.com/hedgehog-pm/roles-service/internal/usecase/assignrole"
 	"github.com/hedgehog-pm/roles-service/internal/usecase/listroleassignments"
 	"github.com/hedgehog-pm/roles-service/internal/usecase/roleassignment"
 )
 
 type RoleAssignmentHandler struct {
-	listassignments *listroleassignments.Usecase
+	assignRole      *assignrole.Usecase
 	assignments     *roleassignment.Usecase
+	listAssignments *listroleassignments.Usecase
 }
 
-func (h *RoleAssignmentHandler) AssignRole(ctx context.Context, request generated.AssignRoleRequestObject) (generated.AssignRoleResponseObject, error) {
-	actor := actorID(ctx)
+func NewRoleAssignmentHandler(
+	assignRole *assignrole.Usecase,
+	assignments *roleassignment.Usecase,
+	listAssignments *listroleassignments.Usecase,
+) *RoleAssignmentHandler {
+	return &RoleAssignmentHandler{
+		assignRole:      assignRole,
+		assignments:     assignments,
+		listAssignments: listAssignments,
+	}
+}
 
-	result, err := h.assignments.Assign(ctx, actor, request.RoleID, request.UserID)
+func (handler *RoleAssignmentHandler) listByRole(
+	ctx context.Context, target domain.Scope, roleID int, page pagination.Pagination,
+) (generated.AssignmentPage, error) {
+	values, err := handler.listAssignments.Do(ctx, listroleassignments.Params{
+		RoleID: roleID, Target: target, Pagination: page,
+	})
+	if err != nil {
+		return generated.AssignmentPage{}, err
+	}
+
+	result := generated.AssignmentPage{
+		Items: make([]generated.RoleAssignment, 0, len(values.Items)), Total: values.Total, Limit: values.Limit, Offset: values.Offset,
+	}
+	for _, value := range values.Items {
+		result.Items = append(result.Items, generated.RoleAssignment{
+			RoleID: value.RoleID, UserID: value.UserID, AssignedBy: value.AssignedBy, AssignedAt: value.AssignedAt,
+			TargetType: common.ScopeType(value.Target.Type), TargetID: value.Target.ID,
+		})
+	}
+
+	return result, nil
+}
+
+func (handler *RoleAssignmentHandler) listByTarget(
+	ctx context.Context, target domain.Scope, userID int, page pagination.Pagination,
+) (generated.UserRoleAssignmentPage, error) {
+	values, err := handler.listAssignments.Do(ctx, listroleassignments.Params{
+		UserID: userID, Target: target, Pagination: page,
+	})
+	if err != nil {
+		return generated.UserRoleAssignmentPage{}, err
+	}
+
+	result := generated.UserRoleAssignmentPage{
+		Items: make([]generated.UserRoleAssignment, 0, len(values.Items)), Total: values.Total, Limit: values.Limit, Offset: values.Offset,
+	}
+	for _, value := range values.Items {
+		item := generated.UserRoleAssignment{
+			RoleID: value.RoleID, UserID: value.UserID, RoleName: value.RoleName,
+			TargetType: common.ScopeType(value.Target.Type), TargetID: value.Target.ID,
+			AssignedBy: value.AssignedBy, AssignedAt: value.AssignedAt,
+		}
+		if value.WorkspaceID != 0 {
+			item.WorkspaceID = new(value.WorkspaceID)
+		}
+
+		result.Items = append(result.Items, item)
+	}
+
+	return result, nil
+}
+
+func (handler *RoleAssignmentHandler) AssignSystemRole(
+	ctx context.Context,
+	request generated.AssignSystemRoleRequestObject,
+) (generated.AssignSystemRoleResponseObject, error) {
+	target := domain.System()
+
+	result, err := handler.assignRole.Do(ctx, actorID(ctx), request.RoleID, request.UserID, target)
 	if err != nil {
 		return nil, err
 	}
 
 	value := assignmentDTO(result.Assignment)
 	if result.Created {
-		return generated.AssignRole201JSONResponse(value), nil
+		return generated.AssignSystemRole201JSONResponse(value), nil
 	}
 
-	return generated.AssignRole200JSONResponse(value), nil
+	return generated.AssignSystemRole200JSONResponse(value), nil
 }
 
-func (h *RoleAssignmentHandler) RevokeRole(ctx context.Context, request generated.RevokeRoleRequestObject) (generated.RevokeRoleResponseObject, error) {
-	actor := actorID(ctx)
-
-	if err := h.assignments.Revoke(ctx, actor, request.RoleID, request.UserID); err != nil {
+func (handler *RoleAssignmentHandler) RevokeSystemRole(
+	ctx context.Context,
+	request generated.RevokeSystemRoleRequestObject,
+) (generated.RevokeSystemRoleResponseObject, error) {
+	target := domain.System()
+	if err := handler.assignments.Revoke(ctx, actorID(ctx), request.RoleID, request.UserID, target); err != nil {
 		return nil, err
 	}
 
-	return generated.RevokeRole204Response{}, nil
+	return generated.RevokeSystemRole204Response{}, nil
 }
 
-func (h *RoleAssignmentHandler) ListAssignments(ctx context.Context, request generated.ListAssignmentsRequestObject) (generated.ListAssignmentsResponseObject, error) {
-	values, err := h.listassignments.Do(ctx, listroleassignments.Params{RoleID: request.RoleID, Pagination: pageParams(request.Params.Limit, request.Params.Offset)})
+func (handler *RoleAssignmentHandler) ListSystemRoleAssignments(
+	ctx context.Context,
+	request generated.ListSystemRoleAssignmentsRequestObject,
+) (generated.ListSystemRoleAssignmentsResponseObject, error) {
+	target := domain.System()
+	page, err := handler.listByRole(ctx, target, request.RoleID, pageParams(request.Params.Limit, request.Params.Offset))
+
+	return generated.ListSystemRoleAssignments200JSONResponse(page), err
+}
+
+func (handler *RoleAssignmentHandler) ListSystemUserAssignments(
+	ctx context.Context,
+	request generated.ListSystemUserAssignmentsRequestObject,
+) (generated.ListSystemUserAssignmentsResponseObject, error) {
+	target := domain.System()
+	page, err := handler.listByTarget(ctx, target, request.UserID, pageParams(request.Params.Limit, request.Params.Offset))
+
+	return generated.ListSystemUserAssignments200JSONResponse(page), err
+}
+
+func (handler *RoleAssignmentHandler) ListSystemAssignments(
+	ctx context.Context,
+	request generated.ListSystemAssignmentsRequestObject,
+) (generated.ListSystemAssignmentsResponseObject, error) {
+	target := domain.System()
+	page, err := handler.listByTarget(ctx, target, 0, pageParams(request.Params.Limit, request.Params.Offset))
+
+	return generated.ListSystemAssignments200JSONResponse(page), err
+}
+
+func (handler *RoleAssignmentHandler) AssignWorkspaceRole(
+	ctx context.Context,
+	request generated.AssignWorkspaceRoleRequestObject,
+) (generated.AssignWorkspaceRoleResponseObject, error) {
+	target := domain.Scope{Type: domain.ScopeWorkspace, ID: request.WorkspaceID}
+
+	result, err := handler.assignRole.Do(ctx, actorID(ctx), request.RoleID, request.UserID, target)
 	if err != nil {
 		return nil, err
 	}
 
-	result := generated.ListAssignments200JSONResponse{Items: make([]generated.RoleAssignment, 0, len(values.Items)), Total: values.Total, Limit: values.Limit, Offset: values.Offset}
-	for _, v := range values.Items {
-		result.Items = append(result.Items, generated.RoleAssignment{RoleID: v.RoleID, UserID: v.UserID, AssignedBy: v.AssignedBy, AssignedAt: v.AssignedAt})
+	value := assignmentDTO(result.Assignment)
+	if result.Created {
+		return generated.AssignWorkspaceRole201JSONResponse(value), nil
 	}
 
-	return result, nil
+	return generated.AssignWorkspaceRole200JSONResponse(value), nil
 }
 
-func (h *RoleAssignmentHandler) ListUserAssignments(ctx context.Context, request generated.ListUserAssignmentsRequestObject) (generated.ListUserAssignmentsResponseObject, error) {
-	values, err := h.listassignments.Do(ctx, listroleassignments.Params{UserID: request.UserID, ScopeType: domain.ScopeType(request.Params.ScopeType), ScopeID: request.Params.ScopeID, Pagination: pageParams(request.Params.Limit, request.Params.Offset)})
+func (handler *RoleAssignmentHandler) RevokeWorkspaceRole(
+	ctx context.Context,
+	request generated.RevokeWorkspaceRoleRequestObject,
+) (generated.RevokeWorkspaceRoleResponseObject, error) {
+	target := domain.Scope{Type: domain.ScopeWorkspace, ID: request.WorkspaceID}
+	if err := handler.assignments.Revoke(ctx, actorID(ctx), request.RoleID, request.UserID, target); err != nil {
+		return nil, err
+	}
+
+	return generated.RevokeWorkspaceRole204Response{}, nil
+}
+
+func (handler *RoleAssignmentHandler) ListWorkspaceRoleAssignments(
+	ctx context.Context,
+	request generated.ListWorkspaceRoleAssignmentsRequestObject,
+) (generated.ListWorkspaceRoleAssignmentsResponseObject, error) {
+	target := domain.Scope{Type: domain.ScopeWorkspace, ID: request.WorkspaceID}
+	page, err := handler.listByRole(ctx, target, request.RoleID, pageParams(request.Params.Limit, request.Params.Offset))
+
+	return generated.ListWorkspaceRoleAssignments200JSONResponse(page), err
+}
+
+func (handler *RoleAssignmentHandler) ListWorkspaceUserAssignments(
+	ctx context.Context,
+	request generated.ListWorkspaceUserAssignmentsRequestObject,
+) (generated.ListWorkspaceUserAssignmentsResponseObject, error) {
+	target := domain.Scope{Type: domain.ScopeWorkspace, ID: request.WorkspaceID}
+	page, err := handler.listByTarget(ctx, target, request.UserID, pageParams(request.Params.Limit, request.Params.Offset))
+
+	return generated.ListWorkspaceUserAssignments200JSONResponse(page), err
+}
+
+func (handler *RoleAssignmentHandler) ListWorkspaceAssignments(
+	ctx context.Context,
+	request generated.ListWorkspaceAssignmentsRequestObject,
+) (generated.ListWorkspaceAssignmentsResponseObject, error) {
+	target := domain.Scope{Type: domain.ScopeWorkspace, ID: request.WorkspaceID}
+	page, err := handler.listByTarget(ctx, target, 0, pageParams(request.Params.Limit, request.Params.Offset))
+
+	return generated.ListWorkspaceAssignments200JSONResponse(page), err
+}
+
+func (handler *RoleAssignmentHandler) AssignProjectRole(
+	ctx context.Context,
+	request generated.AssignProjectRoleRequestObject,
+) (generated.AssignProjectRoleResponseObject, error) {
+	target := domain.Scope{Type: domain.ScopeProject, ID: request.ProjectID}
+
+	result, err := handler.assignRole.Do(ctx, actorID(ctx), request.RoleID, request.UserID, target)
 	if err != nil {
 		return nil, err
 	}
 
-	result := generated.ListUserAssignments200JSONResponse{Items: make([]generated.UserRoleAssignment, 0, len(values.Items)), Total: values.Total, Limit: values.Limit, Offset: values.Offset}
-	for _, v := range values.Items {
-		result.Items = append(result.Items, generated.UserRoleAssignment{RoleID: v.RoleID, UserID: v.UserID, RoleName: v.RoleName, Scope: generated.Scope{ID: v.Scope.ID(), Type: generated.ScopeType(v.Scope.Type())}, AssignedBy: v.AssignedBy, AssignedAt: v.AssignedAt})
+	value := assignmentDTO(result.Assignment)
+	if result.Created {
+		return generated.AssignProjectRole201JSONResponse(value), nil
 	}
 
-	return result, nil
+	return generated.AssignProjectRole200JSONResponse(value), nil
 }
 
-func (h *RoleAssignmentHandler) ListScopeAssignments(ctx context.Context, request generated.ListScopeAssignmentsRequestObject) (generated.ListScopeAssignmentsResponseObject, error) {
-	values, err := h.listassignments.Do(ctx, listroleassignments.Params{ScopeType: domain.ScopeType(request.Params.ScopeType), ScopeID: request.Params.ScopeID, Pagination: pageParams(request.Params.Limit, request.Params.Offset)})
-	if err != nil {
+func (handler *RoleAssignmentHandler) RevokeProjectRole(
+	ctx context.Context,
+	request generated.RevokeProjectRoleRequestObject,
+) (generated.RevokeProjectRoleResponseObject, error) {
+	target := domain.Scope{Type: domain.ScopeProject, ID: request.ProjectID}
+	if err := handler.assignments.Revoke(ctx, actorID(ctx), request.RoleID, request.UserID, target); err != nil {
 		return nil, err
 	}
 
-	result := generated.ListScopeAssignments200JSONResponse{Items: make([]generated.UserRoleAssignment, 0, len(values.Items)), Total: values.Total, Limit: values.Limit, Offset: values.Offset}
-	for _, v := range values.Items {
-		result.Items = append(result.Items, generated.UserRoleAssignment{RoleID: v.RoleID, UserID: v.UserID, RoleName: v.RoleName, Scope: generated.Scope{ID: v.Scope.ID(), Type: generated.ScopeType(v.Scope.Type())}, AssignedBy: v.AssignedBy, AssignedAt: v.AssignedAt})
-	}
+	return generated.RevokeProjectRole204Response{}, nil
+}
 
-	return result, nil
+func (handler *RoleAssignmentHandler) ListProjectRoleAssignments(
+	ctx context.Context,
+	request generated.ListProjectRoleAssignmentsRequestObject,
+) (generated.ListProjectRoleAssignmentsResponseObject, error) {
+	target := domain.Scope{Type: domain.ScopeProject, ID: request.ProjectID}
+	page, err := handler.listByRole(ctx, target, request.RoleID, pageParams(request.Params.Limit, request.Params.Offset))
+
+	return generated.ListProjectRoleAssignments200JSONResponse(page), err
+}
+
+func (handler *RoleAssignmentHandler) ListProjectUserAssignments(
+	ctx context.Context,
+	request generated.ListProjectUserAssignmentsRequestObject,
+) (generated.ListProjectUserAssignmentsResponseObject, error) {
+	target := domain.Scope{Type: domain.ScopeProject, ID: request.ProjectID}
+	page, err := handler.listByTarget(ctx, target, request.UserID, pageParams(request.Params.Limit, request.Params.Offset))
+
+	return generated.ListProjectUserAssignments200JSONResponse(page), err
+}
+
+func (handler *RoleAssignmentHandler) ListProjectAssignments(
+	ctx context.Context,
+	request generated.ListProjectAssignmentsRequestObject,
+) (generated.ListProjectAssignmentsResponseObject, error) {
+	target := domain.Scope{Type: domain.ScopeProject, ID: request.ProjectID}
+	page, err := handler.listByTarget(ctx, target, 0, pageParams(request.Params.Limit, request.Params.Offset))
+
+	return generated.ListProjectAssignments200JSONResponse(page), err
 }
