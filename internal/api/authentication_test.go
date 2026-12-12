@@ -9,7 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	generated "github.com/hedgehog-pm/roles-service/internal/generated/api"
+	generated "github.com/hedgehog-pm/roles-service/internal/generated/api/common"
 )
 
 func TestAuthentication(t *testing.T) {
@@ -38,12 +38,7 @@ func TestAuthentication(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			handler := &permissionHandlerStub{}
-
-			server, err := NewServer(handler)
-			if err != nil {
-				t.Fatal(err)
-			}
+			server, handler := permissionServer(t)
 
 			request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/permissions?scope_type=project", nil)
 			for _, header := range tt.headers {

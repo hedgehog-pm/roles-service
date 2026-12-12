@@ -2,3 +2,15 @@
 /.venv-docs/
 /site/
 __pycache__/
+/schema
+
+
+/internal/integration/assignments_test.go
+/internal/integration/database_test.go
+/internal/integration/fixture_test.go
+/internal/integration/lifecycle_test.go
+/internal/integration/migration_test.go
+/internal/integration/roles_test.go
+/internal/integration/spicedb_test.go
+/internal/spicedb/writer_test.go
+/internal/usecase/assignrole/usecase_test.go

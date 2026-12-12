@@ -1,0 +1,88 @@
+openapi: 3.0.3
+info:
+  title: Roles Service permissions
+  version: 2.0.0
+paths:
+  /permissions:
+    $ref: '#/x-paths/catalog'
+  /system/me/permissions:
+    $ref: '#/x-paths/system'
+  /workspaces/{workspace_id}/me/permissions:
+    $ref: '#/x-paths/workspace'
+  /projects/{project_id}/me/permissions:
+    $ref: '#/x-paths/project'
+components:
+  schemas:
+    EffectivePermissions:
+      type: object
+      additionalProperties: false
+      required: [permissions]
+      properties:
+        permissions: { type: array, items: { type: string } }
+x-paths:
+  catalog:
+    get:
+      operationId: ListPermissions
+      tags: [Права]
+      summary: Получить каталог прав выбранного уровня
+      parameters:
+        - { in: query, name: scope_type, required: true, schema: { $ref: '../common/openapi.yaml#/components/schemas/ScopeType' } }
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '../common/openapi.yaml#/components/schemas/CatalogPermission' } }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  system:
+    get:
+      operationId: GetMySystemPermissions
+      tags: [Права]
+      summary: Мои права в системе (пока недоступно)
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EffectivePermissions' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  workspace:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/WorkspaceID'
+    get:
+      operationId: GetMyWorkspacePermissions
+      tags: [Права]
+      summary: Мои права в рабочем пространстве (пока недоступно)
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EffectivePermissions' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  project:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/ProjectID'
+    get:
+      operationId: GetMyProjectPermissions
+      tags: [Права]
+      summary: Мои права в проекте (пока недоступно)
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EffectivePermissions' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }

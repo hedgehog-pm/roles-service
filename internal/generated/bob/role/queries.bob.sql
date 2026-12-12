@@ -2,7 +2,7 @@
 -- This file is meant to be re-generated in place and/or deleted at any time.
 
 -- GetRole
-SELECT "r"."id" AS "id", "r"."name" AS "name", "r"."scope_type" AS "scope_type", "r"."scope_id" AS "scope_id", "r"."version" AS "version", "r"."created_by" AS "created_by", "r"."created_at" AS "created_at", "r"."updated_at" AS "updated_at", ARRAY(
+SELECT "r"."id" AS "id", "r"."name" AS "name", "r"."scope_type" AS "scope_type", "r"."version" AS "version", "r"."created_by" AS "created_by", "r"."created_at" AS "created_at", "r"."updated_at" AS "updated_at", "r"."workspace_id" AS "workspace_id", "r"."kind" AS "kind", ARRAY(
     SELECT p.permission_code FROM role_permissions p
     WHERE p.role_id = r.id ORDER BY p.permission_code
 )::text[] AS codes
@@ -10,7 +10,7 @@ FROM roles r
 WHERE r.id = $1;
 
 -- GetRoleForUpdate
-SELECT "r"."id" AS "id", "r"."name" AS "name", "r"."scope_type" AS "scope_type", "r"."scope_id" AS "scope_id", "r"."version" AS "version", "r"."created_by" AS "created_by", "r"."created_at" AS "created_at", "r"."updated_at" AS "updated_at", ARRAY(
+SELECT "r"."id" AS "id", "r"."name" AS "name", "r"."scope_type" AS "scope_type", "r"."version" AS "version", "r"."created_by" AS "created_by", "r"."created_at" AS "created_at", "r"."updated_at" AS "updated_at", "r"."workspace_id" AS "workspace_id", "r"."kind" AS "kind", ARRAY(
     SELECT p.permission_code FROM role_permissions p
     WHERE p.role_id = r.id ORDER BY p.permission_code
 )::text[] AS codes
@@ -18,9 +18,15 @@ FROM roles r
 WHERE r.id = $1
 FOR UPDATE;
 
+-- GetBuiltin
+SELECT "r"."id" AS "id", "r"."name" AS "name", "r"."scope_type" AS "scope_type", "r"."version" AS "version", "r"."created_by" AS "created_by", "r"."created_at" AS "created_at", "r"."updated_at" AS "updated_at", "r"."workspace_id" AS "workspace_id", "r"."kind" AS "kind", ARRAY(
+    SELECT p.permission_code FROM role_permissions p WHERE p.role_id = r.id ORDER BY p.permission_code
+)::text[] AS codes
+FROM roles r WHERE r.workspace_id = $1 AND r.kind = $2;
+
 -- InsertRole
-INSERT INTO roles (name, scope_type, scope_id, version, created_by, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)  RETURNING "roles"."id" AS "id", "roles"."name" AS "name", "roles"."scope_type" AS "scope_type", "roles"."scope_id" AS "scope_id", "roles"."version" AS "version", "roles"."created_by" AS "created_by", "roles"."created_at" AS "created_at", "roles"."updated_at" AS "updated_at";
+INSERT INTO roles (name, scope_type, workspace_id, version, created_by, created_at, updated_at, kind)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)  RETURNING "roles"."id" AS "id", "roles"."name" AS "name", "roles"."scope_type" AS "scope_type", "roles"."version" AS "version", "roles"."created_by" AS "created_by", "roles"."created_at" AS "created_at", "roles"."updated_at" AS "updated_at", "roles"."workspace_id" AS "workspace_id", "roles"."kind" AS "kind";
 
 -- UpdateRole
 UPDATE roles
@@ -37,13 +43,14 @@ INSERT INTO role_permissions (role_id, permission_code) VALUES ($1, $2) ;
 DELETE FROM role_permissions WHERE role_id = $1;
 
 -- InsertOutboxMessage
-INSERT INTO outbox_messages (event_type, aggregate_id, payload) VALUES ($1, $2, $3) ;
+INSERT INTO outbox_messages (event_type, aggregate_id, payload, spicedb_batch)
+VALUES ($1, $2, $3, txid_current()) ;
 
 -- CountRoles
-SELECT count(*) FROM roles r WHERE r.scope_type=$1 AND r.scope_id=$2 AND strpos(lower(r.name),lower($3::text ))>0 AND ($4::text ='' OR EXISTS(SELECT 1 FROM role_permissions rp WHERE rp.role_id=r.id AND rp.permission_code=$4));
+SELECT count(*) FROM roles r WHERE r.scope_type=$1 AND r.workspace_id IS NOT DISTINCT FROM NULLIF($2::int ,0) AND strpos(lower(r.name),lower($3::text ))>0 AND ($4::text ='' OR EXISTS(SELECT 1 FROM role_permissions rp WHERE rp.role_id=r.id AND rp.permission_code=$4));
 
 -- PageRoles
-SELECT "r"."id" AS "id", "r"."name" AS "name", "r"."scope_type" AS "scope_type", "r"."scope_id" AS "scope_id", "r"."version" AS "version", "r"."created_by" AS "created_by", "r"."created_at" AS "created_at", "r"."updated_at" AS "updated_at",ARRAY(SELECT p.permission_code FROM role_permissions p WHERE p.role_id=r.id ORDER BY p.permission_code)::text[] AS codes FROM roles r WHERE r.scope_type=$1 AND r.scope_id=$2 AND strpos(lower(r.name),lower($3::text ))>0 AND ($4::text ='' OR EXISTS(SELECT 1 FROM role_permissions rp WHERE rp.role_id=r.id AND rp.permission_code=$4))
+SELECT "r"."id" AS "id", "r"."name" AS "name", "r"."scope_type" AS "scope_type", "r"."version" AS "version", "r"."created_by" AS "created_by", "r"."created_at" AS "created_at", "r"."updated_at" AS "updated_at", "r"."workspace_id" AS "workspace_id", "r"."kind" AS "kind",ARRAY(SELECT p.permission_code FROM role_permissions p WHERE p.role_id=r.id ORDER BY p.permission_code)::text[] AS codes FROM roles r WHERE r.scope_type=$1 AND r.workspace_id IS NOT DISTINCT FROM NULLIF($2::int ,0) AND strpos(lower(r.name),lower($3::text ))>0 AND ($4::text ='' OR EXISTS(SELECT 1 FROM role_permissions rp WHERE rp.role_id=r.id AND rp.permission_code=$4))
 ORDER BY CASE WHEN $5::text ='name' AND $6::text ='asc' THEN r.name END asc,
 CASE WHEN $5::text ='name' AND $6::text ='desc' THEN r.name END desc,
 CASE WHEN $5::text ='created_at' AND $6::text ='asc' THEN r.created_at END asc,
@@ -53,3 +60,7 @@ CASE WHEN $5::text ='updated_at' AND $6::text ='desc' THEN r.updated_at END desc
 CASE WHEN $6='asc' THEN r.id END ASC,
 CASE WHEN $6='desc' THEN r.id END DESC
 LIMIT $8::int  OFFSET $7::int ;
+
+-- RoleAssignmentsForDeletion
+SELECT target_id, user_id FROM role_assignments WHERE role_id = $1
+ORDER BY target_id, user_id;

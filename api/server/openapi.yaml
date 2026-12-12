@@ -1,0 +1,53 @@
+openapi: 3.0.3
+info:
+  title: Roles API
+  version: 2.0.0
+paths:
+  /system/roles:
+    $ref: ./system-roles/openapi.yaml#/x-paths/collection
+  /system/roles/{role_id}:
+    $ref: ./system-roles/openapi.yaml#/x-paths/item
+  /workspaces/{workspace_id}/roles:
+    $ref: ./workspace-roles/openapi.yaml#/x-paths/collection
+  /workspaces/{workspace_id}/roles/{role_id}:
+    $ref: ./workspace-roles/openapi.yaml#/x-paths/item
+  /workspaces/{workspace_id}/project-roles:
+    $ref: ./project-roles/openapi.yaml#/x-paths/collection
+  /workspaces/{workspace_id}/project-roles/{role_id}:
+    $ref: ./project-roles/openapi.yaml#/x-paths/item
+  /role-templates:
+    $ref: ./role-templates/openapi.yaml#/x-paths/collection
+  /role-templates/{id}:
+    $ref: ./role-templates/openapi.yaml#/x-paths/item
+  /system/roles/{role_id}/assignments:
+    $ref: ./role-assignments/openapi.yaml#/x-paths/system-role
+  /system/roles/{role_id}/assignments/{user_id}:
+    $ref: ./role-assignments/openapi.yaml#/x-paths/system-assignment
+  /system/role-assignments:
+    $ref: ./role-assignments/openapi.yaml#/x-paths/system-all
+  /system/participants/{user_id}/role-assignments:
+    $ref: ./role-assignments/openapi.yaml#/x-paths/system-user
+  /workspaces/{workspace_id}/roles/{role_id}/assignments:
+    $ref: ./role-assignments/openapi.yaml#/x-paths/workspace-role
+  /workspaces/{workspace_id}/roles/{role_id}/assignments/{user_id}:
+    $ref: ./role-assignments/openapi.yaml#/x-paths/workspace-assignment
+  /workspaces/{workspace_id}/role-assignments:
+    $ref: ./role-assignments/openapi.yaml#/x-paths/workspace-all
+  /workspaces/{workspace_id}/participants/{user_id}/role-assignments:
+    $ref: ./role-assignments/openapi.yaml#/x-paths/workspace-user
+  /projects/{project_id}/roles/{role_id}/assignments:
+    $ref: ./role-assignments/openapi.yaml#/x-paths/project-role
+  /projects/{project_id}/roles/{role_id}/assignments/{user_id}:
+    $ref: ./role-assignments/openapi.yaml#/x-paths/project-assignment
+  /projects/{project_id}/role-assignments:
+    $ref: ./role-assignments/openapi.yaml#/x-paths/project-all
+  /projects/{project_id}/participants/{user_id}/role-assignments:
+    $ref: ./role-assignments/openapi.yaml#/x-paths/project-user
+  /permissions:
+    $ref: ./permissions/openapi.yaml#/x-paths/catalog
+  /system/me/permissions:
+    $ref: ./permissions/openapi.yaml#/x-paths/system
+  /workspaces/{workspace_id}/me/permissions:
+    $ref: ./permissions/openapi.yaml#/x-paths/workspace
+  /projects/{project_id}/me/permissions:
+    $ref: ./permissions/openapi.yaml#/x-paths/project

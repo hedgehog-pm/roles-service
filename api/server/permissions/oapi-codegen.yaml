@@ -1,0 +1,12 @@
+package: permissions
+generate:
+  models: true
+  strict-server: true
+  embedded-spec: true
+  echo5-server: true
+output: internal/generated/api/permissions/server.go
+output-options:
+  skip-prune: true
+  name-normalizer: ToCamelCaseWithInitialisms
+import-mapping:
+  "../common/openapi.yaml": github.com/hedgehog-pm/roles-service/internal/generated/api/common

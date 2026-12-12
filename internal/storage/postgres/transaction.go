@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -17,8 +16,8 @@ func NewTransactor(db *pgxpool.Pool) *Transactor {
 }
 
 type executor interface {
-	Query(context.Context, string, ...any) (pgx.Rows, error)
-	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+	CommandExecutor
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
 type txKey struct{}

@@ -18,17 +18,17 @@ func New(repository repository, transactor transactor, catalog domain.Permission
 
 type Params struct {
 	Name            string
-	Scope           domain.ScopeRef
+	Catalog         domain.RoleCatalog
 	PermissionCodes []domain.PermissionCode
 }
 
 func (s *Usecase) Do(ctx context.Context, actorID int, input Params) (*domain.Role, error) {
-	permissions, err := s.catalog.NewSet(input.Scope.Type(), input.PermissionCodes)
+	permissions, err := s.catalog.NewSet(input.Catalog.ScopeType(), input.PermissionCodes)
 	if err != nil {
 		return nil, err
 	}
 
-	value, err := domain.NewRole(input.Name, input.Scope, permissions, actorID)
+	value, err := input.Catalog.NewRole(input.Name, permissions, actorID)
 	if err != nil {
 		return nil, err
 	}

@@ -1,0 +1,142 @@
+openapi: 3.0.3
+info:
+  title: Roles Service system-roles
+  version: 2.0.0
+paths:
+  /system/roles:
+    $ref: '#/x-paths/collection'
+  /system/roles/{role_id}:
+    $ref: '#/x-paths/item'
+components:
+  schemas:
+    CreateSystemRole:
+      type: object
+      additionalProperties: false
+      required: [name, permission_codes]
+      properties:
+        name: { $ref: '../common/openapi.yaml#/components/schemas/Name' }
+        permission_codes: { $ref: '../common/openapi.yaml#/components/schemas/PermissionCodes' }
+    UpdateSystemRole:
+      type: object
+      additionalProperties: false
+      required: [name, permission_codes, expected_version]
+      properties:
+        name: { $ref: '../common/openapi.yaml#/components/schemas/Name' }
+        permission_codes: { $ref: '../common/openapi.yaml#/components/schemas/PermissionCodes' }
+        expected_version: { type: integer, format: int64, minimum: 1 }
+    SystemRole:
+      type: object
+      additionalProperties: false
+      required: [id, name, permissions, version, created_by, created_at, updated_at]
+      properties:
+        id: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        name: { type: string }
+        permissions: { type: array, items: { $ref: '../common/openapi.yaml#/components/schemas/Permission' } }
+        version: { type: integer, format: int64, minimum: 1 }
+        created_by: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    SystemRolePage:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/SystemRole' } }
+        total: { type: integer, format: int64 }
+        limit: { type: integer }
+        offset: { type: integer }
+x-paths:
+  collection:
+    get:
+      operationId: ListSystemRoles
+      tags: [Системные роли]
+      summary: Получить список системных ролей
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/Limit'
+        - $ref: '../common/openapi.yaml#/components/parameters/Offset'
+        - $ref: '../common/openapi.yaml#/components/parameters/Search'
+        - { in: query, name: sort, schema: { $ref: '../common/openapi.yaml#/components/schemas/Sort' } }
+        - { in: query, name: direction, schema: { $ref: '../common/openapi.yaml#/components/schemas/Direction' } }
+        - $ref: '../common/openapi.yaml#/components/parameters/PermissionCode'
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SystemRolePage' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+    post:
+      operationId: CreateSystemRole
+      tags: [Системные роли]
+      summary: Создать системную роль
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSystemRole' }
+      responses:
+        '201':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SystemRole' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  item:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/RoleID'
+    get:
+      operationId: GetSystemRole
+      tags: [Системные роли]
+      summary: Получить системную роль
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SystemRole' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+    put:
+      operationId: UpdateSystemRole
+      tags: [Системные роли]
+      summary: Изменить системную роль
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateSystemRole' }
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SystemRole' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '409': { $ref: '../common/openapi.yaml#/components/responses/Conflict' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+    delete:
+      operationId: DeleteSystemRole
+      tags: [Системные роли]
+      summary: Удалить системную роль
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/ExpectedVersion'
+      responses:
+        '204': { description: "" }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '409': { $ref: '../common/openapi.yaml#/components/responses/Conflict' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }

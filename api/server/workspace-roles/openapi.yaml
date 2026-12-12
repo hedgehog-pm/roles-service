@@ -1,0 +1,149 @@
+openapi: 3.0.3
+info:
+  title: Roles Service workspace-roles
+  version: 2.0.0
+paths:
+  /workspaces/{workspace_id}/roles:
+    $ref: '#/x-paths/collection'
+  /workspaces/{workspace_id}/roles/{role_id}:
+    $ref: '#/x-paths/item'
+components:
+  schemas:
+    RoleKind: { type: string, enum: [custom, workspace_participant, workspace_owner] }
+    CreateWorkspaceRole:
+      type: object
+      additionalProperties: false
+      required: [name, permission_codes]
+      properties:
+        name: { $ref: '../common/openapi.yaml#/components/schemas/Name' }
+        permission_codes: { $ref: '../common/openapi.yaml#/components/schemas/PermissionCodes' }
+    UpdateWorkspaceRole:
+      type: object
+      additionalProperties: false
+      required: [name, permission_codes, expected_version]
+      properties:
+        name: { $ref: '../common/openapi.yaml#/components/schemas/Name' }
+        permission_codes: { $ref: '../common/openapi.yaml#/components/schemas/PermissionCodes' }
+        expected_version: { type: integer, format: int64, minimum: 1 }
+    WorkspaceRole:
+      type: object
+      additionalProperties: false
+      required: [id, name, workspace_id, kind, permissions, version, created_by, created_at, updated_at]
+      properties:
+        id: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        name: { type: string }
+        workspace_id: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        kind: { $ref: '#/components/schemas/RoleKind' }
+        permissions: { type: array, items: { $ref: '../common/openapi.yaml#/components/schemas/Permission' } }
+        version: { type: integer, format: int64, minimum: 1 }
+        created_by: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    WorkspaceRolePage:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/WorkspaceRole' } }
+        total: { type: integer, format: int64 }
+        limit: { type: integer }
+        offset: { type: integer }
+x-paths:
+  collection:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/WorkspaceID'
+    get:
+      operationId: ListWorkspaceRoles
+      tags: [Роли рабочего пространства]
+      summary: Получить список ролей рабочего пространства
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/Limit'
+        - $ref: '../common/openapi.yaml#/components/parameters/Offset'
+        - $ref: '../common/openapi.yaml#/components/parameters/Search'
+        - { in: query, name: sort, schema: { $ref: '../common/openapi.yaml#/components/schemas/Sort' } }
+        - { in: query, name: direction, schema: { $ref: '../common/openapi.yaml#/components/schemas/Direction' } }
+        - $ref: '../common/openapi.yaml#/components/parameters/PermissionCode'
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkspaceRolePage' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+    post:
+      operationId: CreateWorkspaceRole
+      tags: [Роли рабочего пространства]
+      summary: Создать роль рабочего пространства
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateWorkspaceRole' }
+      responses:
+        '201':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkspaceRole' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  item:
+    parameters:
+      - $ref: '../common/openapi.yaml#/components/parameters/WorkspaceID'
+      - $ref: '../common/openapi.yaml#/components/parameters/RoleID'
+    get:
+      operationId: GetWorkspaceRole
+      tags: [Роли рабочего пространства]
+      summary: Получить роль рабочего пространства
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkspaceRole' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+    put:
+      operationId: UpdateWorkspaceRole
+      tags: [Роли рабочего пространства]
+      summary: Изменить роль рабочего пространства
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateWorkspaceRole' }
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkspaceRole' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '409': { $ref: '../common/openapi.yaml#/components/responses/Conflict' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+    delete:
+      operationId: DeleteWorkspaceRole
+      tags: [Роли рабочего пространства]
+      summary: Удалить роль рабочего пространства
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/ExpectedVersion'
+      responses:
+        '204': { description: "" }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: '../common/openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '409': { $ref: '../common/openapi.yaml#/components/responses/Conflict' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }

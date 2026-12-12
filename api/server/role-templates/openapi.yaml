@@ -1,0 +1,147 @@
+openapi: 3.0.3
+info:
+  title: Roles Service role-templates
+  version: 2.0.0
+paths:
+  /role-templates:
+    $ref: '#/x-paths/collection'
+  /role-templates/{id}:
+    $ref: '#/x-paths/item'
+components:
+  schemas:
+    DefaultFor: { type: string, enum: [workspace_participant, workspace_owner, project_participant, project_owner] }
+    CreateTemplate:
+      type: object
+      additionalProperties: false
+      required: [name, permission_codes, target_scope_type]
+      properties:
+        name: { $ref: '../common/openapi.yaml#/components/schemas/Name' }
+        permission_codes: { $ref: '../common/openapi.yaml#/components/schemas/PermissionCodes' }
+        target_scope_type: { $ref: '../common/openapi.yaml#/components/schemas/ScopeType' }
+    UpdateTemplate:
+      type: object
+      additionalProperties: false
+      required: [name, permission_codes, expected_version]
+      properties:
+        name: { $ref: '../common/openapi.yaml#/components/schemas/Name' }
+        permission_codes: { $ref: '../common/openapi.yaml#/components/schemas/PermissionCodes' }
+        expected_version: { type: integer, format: int64, minimum: 1 }
+    RoleTemplate:
+      type: object
+      additionalProperties: false
+      required: [id, name, target_scope_type, permissions, version, created_by, created_at, updated_at]
+      properties:
+        id: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        name: { type: string }
+        target_scope_type: { $ref: '../common/openapi.yaml#/components/schemas/ScopeType' }
+        default_for: { $ref: '#/components/schemas/DefaultFor' }
+        permissions: { type: array, items: { $ref: '../common/openapi.yaml#/components/schemas/CatalogPermission' } }
+        version: { type: integer, format: int64, minimum: 1 }
+        created_by: { $ref: '../common/openapi.yaml#/components/schemas/ID' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    TemplatePage:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/RoleTemplate' } }
+        total: { type: integer, format: int64 }
+        limit: { type: integer }
+        offset: { type: integer }
+x-paths:
+  collection:
+    get:
+      operationId: ListTemplates
+      tags: [Шаблоны ролей]
+      summary: Получить список шаблонов выбранного уровня
+      parameters:
+        - { in: query, name: target_scope_type, required: true, schema: { $ref: '../common/openapi.yaml#/components/schemas/ScopeType' } }
+        - $ref: '../common/openapi.yaml#/components/parameters/Limit'
+        - $ref: '../common/openapi.yaml#/components/parameters/Offset'
+        - $ref: '../common/openapi.yaml#/components/parameters/Search'
+        - { in: query, name: sort, schema: { $ref: '../common/openapi.yaml#/components/schemas/Sort' } }
+        - { in: query, name: direction, schema: { $ref: '../common/openapi.yaml#/components/schemas/Direction' } }
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TemplatePage' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+    post:
+      operationId: CreateTemplate
+      tags: [Шаблоны ролей]
+      summary: Создать шаблон роли
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTemplate' }
+      responses:
+        '201':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleTemplate' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+  item:
+    parameters:
+      - { in: path, name: id, required: true, schema: { $ref: '../common/openapi.yaml#/components/schemas/ID' } }
+    get:
+      operationId: GetTemplate
+      tags: [Шаблоны ролей]
+      summary: Получить шаблон роли
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleTemplate' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+    put:
+      operationId: UpdateTemplate
+      tags: [Шаблоны ролей]
+      summary: Изменить шаблон роли
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateTemplate' }
+      responses:
+        '200':
+          description: ""
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleTemplate' }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '409': { $ref: '../common/openapi.yaml#/components/responses/Conflict' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }
+    delete:
+      operationId: DeleteTemplate
+      tags: [Шаблоны ролей]
+      summary: Удалить шаблон роли
+      parameters:
+        - $ref: '../common/openapi.yaml#/components/parameters/ExpectedVersion'
+      responses:
+        '204': { description: "" }
+        '400': { $ref: '../common/openapi.yaml#/components/responses/BadRequest' }
+        '401': { $ref: '../common/openapi.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: '../common/openapi.yaml#/components/responses/Forbidden' }
+        '404': { $ref: '../common/openapi.yaml#/components/responses/NotFound' }
+        '409': { $ref: '../common/openapi.yaml#/components/responses/Conflict' }
+        '500': { $ref: '../common/openapi.yaml#/components/responses/InternalError' }
+        '503': { $ref: '../common/openapi.yaml#/components/responses/Unavailable' }

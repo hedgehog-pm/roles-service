@@ -17,8 +17,8 @@ func New(repository repository, transactor transactor, catalog domain.Permission
 }
 
 type Params struct {
-	Name            string
-	SystemID        int
+	Name string
+
 	TargetScopeType domain.ScopeType
 	PermissionCodes []domain.PermissionCode
 }
@@ -29,7 +29,7 @@ func (s *Usecase) Do(ctx context.Context, actorID int, input Params) (*domain.Ro
 		return nil, err
 	}
 
-	value, err := domain.NewRoleTemplate(input.SystemID, input.Name, input.TargetScopeType, permissions, actorID)
+	value, err := domain.NewRoleTemplate(input.Name, input.TargetScopeType, permissions, actorID)
 	if err != nil {
 		return nil, err
 	}

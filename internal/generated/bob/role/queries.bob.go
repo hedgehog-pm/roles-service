@@ -5,6 +5,7 @@ package role
 
 import (
 	"context"
+	"database/sql"
 	_ "embed"
 	"encoding/json"
 	"io"
@@ -24,7 +25,7 @@ import (
 //go:embed queries.bob.sql
 var formattedQueries_queries string
 
-var getRoleSQL = formattedQueries_queries[145:547]
+var getRoleSQL = formattedQueries_queries[145:577]
 
 type GetRoleQuery = orm.ModQuery[*dialect.SelectQuery, getRole, GetRoleRow, []GetRoleRow, getRoleTransformer]
 
@@ -48,12 +49,13 @@ func GetRole(ID int) *GetRoleQuery {
 						row.ScheduleScanByIndex(0, &t.ID)
 						row.ScheduleScanByIndex(1, &t.Name)
 						row.ScheduleScanByIndex(2, &t.ScopeType)
-						row.ScheduleScanByIndex(3, &t.ScopeID)
-						row.ScheduleScanByIndex(4, &t.Version)
-						row.ScheduleScanByIndex(5, &t.CreatedBy)
-						row.ScheduleScanByIndex(6, &t.CreatedAt)
-						row.ScheduleScanByIndex(7, &t.UpdatedAt)
-						row.ScheduleScanByIndex(8, &t.Codes)
+						row.ScheduleScanByIndex(3, &t.Version)
+						row.ScheduleScanByIndex(4, &t.CreatedBy)
+						row.ScheduleScanByIndex(5, &t.CreatedAt)
+						row.ScheduleScanByIndex(6, &t.UpdatedAt)
+						row.ScheduleScanByIndex(7, &t.WorkspaceID)
+						row.ScheduleScanByIndex(8, &t.Kind)
+						row.ScheduleScanByIndex(9, &t.Codes)
 						return &t, nil
 					}, func(v any) (GetRoleRow, error) {
 						return *v.(*GetRoleRow), nil
@@ -61,24 +63,25 @@ func GetRole(ID int) *GetRoleQuery {
 			},
 		},
 		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
-			q.AppendSelect(expressionTypArgs.subExpr(7, 362))
-			q.SetTable(expressionTypArgs.subExpr(379, 386))
-			q.AppendWhere(expressionTypArgs.subExpr(393, 402))
+			q.AppendSelect(expressionTypArgs.subExpr(7, 392))
+			q.SetTable(expressionTypArgs.subExpr(409, 416))
+			q.AppendWhere(expressionTypArgs.subExpr(423, 432))
 		}),
 		Build: psql.Select,
 	}
 }
 
 type GetRoleRow = struct {
-	ID        int       `db:"id"`
-	Name      string    `db:"name"`
-	ScopeType string    `db:"scope_type"`
-	ScopeID   int       `db:"scope_id"`
-	Version   int64     `db:"version"`
-	CreatedBy int       `db:"created_by"`
-	CreatedAt time.Time `db:"created_at"`
-	UpdatedAt time.Time `db:"updated_at"`
-	Codes     []string  `db:"codes"`
+	ID          int           `db:"id"`
+	Name        string        `db:"name"`
+	ScopeType   string        `db:"scope_type"`
+	Version     int64         `db:"version"`
+	CreatedBy   int           `db:"created_by"`
+	CreatedAt   time.Time     `db:"created_at"`
+	UpdatedAt   time.Time     `db:"updated_at"`
+	WorkspaceID sql.Null[int] `db:"workspace_id"`
+	Kind        string        `db:"kind"`
+	Codes       []string      `db:"codes"`
 }
 
 type getRoleTransformer = bob.SliceTransformer[GetRoleRow, []GetRoleRow]
@@ -91,8 +94,8 @@ func (o getRole) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "id",
-			Start:      400,
-			Stop:       402,
+			Start:      430,
+			Stop:       432,
 			Expression: o.ID,
 		}) {
 			return
@@ -112,7 +115,7 @@ func (o getRole) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect,
 	return o.subExpr(0, len(getRoleSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var getRoleForUpdateSQL = formattedQueries_queries[570:983]
+var getRoleForUpdateSQL = formattedQueries_queries[600:1043]
 
 type GetRoleForUpdateQuery = orm.ModQuery[*dialect.SelectQuery, getRoleForUpdate, GetRoleForUpdateRow, []GetRoleForUpdateRow, getRoleForUpdateTransformer]
 
@@ -136,12 +139,13 @@ func GetRoleForUpdate(ID int) *GetRoleForUpdateQuery {
 						row.ScheduleScanByIndex(0, &t.ID)
 						row.ScheduleScanByIndex(1, &t.Name)
 						row.ScheduleScanByIndex(2, &t.ScopeType)
-						row.ScheduleScanByIndex(3, &t.ScopeID)
-						row.ScheduleScanByIndex(4, &t.Version)
-						row.ScheduleScanByIndex(5, &t.CreatedBy)
-						row.ScheduleScanByIndex(6, &t.CreatedAt)
-						row.ScheduleScanByIndex(7, &t.UpdatedAt)
-						row.ScheduleScanByIndex(8, &t.Codes)
+						row.ScheduleScanByIndex(3, &t.Version)
+						row.ScheduleScanByIndex(4, &t.CreatedBy)
+						row.ScheduleScanByIndex(5, &t.CreatedAt)
+						row.ScheduleScanByIndex(6, &t.UpdatedAt)
+						row.ScheduleScanByIndex(7, &t.WorkspaceID)
+						row.ScheduleScanByIndex(8, &t.Kind)
+						row.ScheduleScanByIndex(9, &t.Codes)
 						return &t, nil
 					}, func(v any) (GetRoleForUpdateRow, error) {
 						return *v.(*GetRoleForUpdateRow), nil
@@ -150,24 +154,25 @@ func GetRoleForUpdate(ID int) *GetRoleForUpdateQuery {
 		},
 		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
 			q.AppendLock(clause.Lock{Strength: "UPDATE", Tables: []interface{}(nil), Wait: ""})
-			q.AppendSelect(expressionTypArgs.subExpr(7, 362))
-			q.SetTable(expressionTypArgs.subExpr(379, 386))
-			q.AppendWhere(expressionTypArgs.subExpr(393, 402))
+			q.AppendSelect(expressionTypArgs.subExpr(7, 392))
+			q.SetTable(expressionTypArgs.subExpr(409, 416))
+			q.AppendWhere(expressionTypArgs.subExpr(423, 432))
 		}),
 		Build: psql.Select,
 	}
 }
 
 type GetRoleForUpdateRow = struct {
-	ID        int       `db:"id"`
-	Name      string    `db:"name"`
-	ScopeType string    `db:"scope_type"`
-	ScopeID   int       `db:"scope_id"`
-	Version   int64     `db:"version"`
-	CreatedBy int       `db:"created_by"`
-	CreatedAt time.Time `db:"created_at"`
-	UpdatedAt time.Time `db:"updated_at"`
-	Codes     []string  `db:"codes"`
+	ID          int           `db:"id"`
+	Name        string        `db:"name"`
+	ScopeType   string        `db:"scope_type"`
+	Version     int64         `db:"version"`
+	CreatedBy   int           `db:"created_by"`
+	CreatedAt   time.Time     `db:"created_at"`
+	UpdatedAt   time.Time     `db:"updated_at"`
+	WorkspaceID sql.Null[int] `db:"workspace_id"`
+	Kind        string        `db:"kind"`
+	Codes       []string      `db:"codes"`
 }
 
 type getRoleForUpdateTransformer = bob.SliceTransformer[GetRoleForUpdateRow, []GetRoleForUpdateRow]
@@ -180,8 +185,8 @@ func (o getRoleForUpdate) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "id",
-			Start:      400,
-			Stop:       402,
+			Start:      430,
+			Stop:       432,
 			Expression: o.ID,
 		}) {
 			return
@@ -201,16 +206,118 @@ func (o getRoleForUpdate) WriteSQL(ctx context.Context, w io.StringWriter, d bob
 	return o.subExpr(0, len(getRoleForUpdateSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var insertRoleSQL = formattedQueries_queries[1000:1403]
+var getBuiltinSQL = formattedQueries_queries[1060:1514]
+
+type GetBuiltinQuery = orm.ModQuery[*dialect.SelectQuery, getBuiltin, GetBuiltinRow, []GetBuiltinRow, getBuiltinTransformer]
+
+func GetBuiltin(WorkspaceID int, Kind string) *GetBuiltinQuery {
+	var expressionTypArgs getBuiltin
+
+	expressionTypArgs.WorkspaceID = psql.Arg(WorkspaceID)
+	expressionTypArgs.Kind = psql.Arg(Kind)
+
+	return &GetBuiltinQuery{
+		Query: orm.Query[getBuiltin, GetBuiltinRow, []GetBuiltinRow, getBuiltinTransformer]{
+			ExecQuery: orm.ExecQuery[getBuiltin]{
+				BaseQuery: bob.BaseQuery[getBuiltin]{
+					Expression: expressionTypArgs,
+					Dialect:    dialect.Dialect,
+					QueryType:  bob.QueryTypeSelect,
+				},
+			},
+			Scanner: func(context.Context, []string) (func(*scan.Row) (any, error), func(any) (GetBuiltinRow, error)) {
+				return func(row *scan.Row) (any, error) {
+						var t GetBuiltinRow
+						row.ScheduleScanByIndex(0, &t.ID)
+						row.ScheduleScanByIndex(1, &t.Name)
+						row.ScheduleScanByIndex(2, &t.ScopeType)
+						row.ScheduleScanByIndex(3, &t.Version)
+						row.ScheduleScanByIndex(4, &t.CreatedBy)
+						row.ScheduleScanByIndex(5, &t.CreatedAt)
+						row.ScheduleScanByIndex(6, &t.UpdatedAt)
+						row.ScheduleScanByIndex(7, &t.WorkspaceID)
+						row.ScheduleScanByIndex(8, &t.Kind)
+						row.ScheduleScanByIndex(9, &t.Codes)
+						return &t, nil
+					}, func(v any) (GetBuiltinRow, error) {
+						return *v.(*GetBuiltinRow), nil
+					}
+			},
+		},
+		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
+			q.AppendSelect(expressionTypArgs.subExpr(7, 388))
+			q.SetTable(expressionTypArgs.subExpr(405, 412))
+			q.AppendWhere(expressionTypArgs.subExpr(419, 454))
+		}),
+		Build: psql.Select,
+	}
+}
+
+type GetBuiltinRow = struct {
+	ID          int           `db:"id"`
+	Name        string        `db:"name"`
+	ScopeType   string        `db:"scope_type"`
+	Version     int64         `db:"version"`
+	CreatedBy   int           `db:"created_by"`
+	CreatedAt   time.Time     `db:"created_at"`
+	UpdatedAt   time.Time     `db:"updated_at"`
+	WorkspaceID sql.Null[int] `db:"workspace_id"`
+	Kind        string        `db:"kind"`
+	Codes       []string      `db:"codes"`
+}
+
+type getBuiltinTransformer = bob.SliceTransformer[GetBuiltinRow, []GetBuiltinRow]
+
+type getBuiltin struct {
+	WorkspaceID bob.Expression
+	Kind        bob.Expression
+}
+
+func (o getBuiltin) args() iter.Seq[orm.ArgWithPosition] {
+	return func(yield func(arg orm.ArgWithPosition) bool) {
+		if !yield(orm.ArgWithPosition{
+			Name:       "workspaceID",
+			Start:      436,
+			Stop:       438,
+			Expression: o.WorkspaceID,
+		}) {
+			return
+		}
+
+		if !yield(orm.ArgWithPosition{
+			Name:       "kind",
+			Start:      452,
+			Stop:       454,
+			Expression: o.Kind,
+		}) {
+			return
+		}
+	}
+}
+
+func (o getBuiltin) raw(from, to int) string {
+	return getBuiltinSQL[from:to]
+}
+
+func (o getBuiltin) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(getBuiltinSQL, from, to, o.args())
+}
+
+func (o getBuiltin) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(getBuiltinSQL)).WriteSQL(ctx, w, d, start)
+}
+
+var insertRoleSQL = formattedQueries_queries[1531:1982]
 
 type InsertRole_Rows = struct {
-	Name      string
-	ScopeType string
-	ScopeID   int
-	Version   int64
-	CreatedBy int
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	Name        string
+	ScopeType   string
+	WorkspaceID sql.Null[int]
+	Version     int64
+	CreatedBy   int
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	Kind        string
 }
 
 type InsertRoleQuery = orm.ModQuery[*dialect.InsertQuery, insertRole, InsertRoleRow, []InsertRoleRow, insertRoleTransformer]
@@ -222,57 +329,64 @@ func InsertRole(Rows []InsertRole_Rows) *InsertRoleQuery {
 		expressions := make([]bob.Expression, len(Rows))
 		for i, child := range Rows {
 			expressions[i] = bob.ExpressionFunc(func(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
-				args := make([]any, 0, 7)
-				w.WriteString(insertRoleSQL[99:100])
+				args := make([]any, 0, 8)
+				w.WriteString(insertRoleSQL[109:110])
 				NameArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.Name))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, NameArgs...)
 
-				w.WriteString(insertRoleSQL[102:104])
+				w.WriteString(insertRoleSQL[112:114])
 				ScopeTypeArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.ScopeType))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, ScopeTypeArgs...)
 
-				w.WriteString(insertRoleSQL[106:108])
-				ScopeIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.ScopeID))
+				w.WriteString(insertRoleSQL[116:118])
+				WorkspaceIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.WorkspaceID))
 				if err != nil {
 					return nil, err
 				}
-				args = append(args, ScopeIDArgs...)
+				args = append(args, WorkspaceIDArgs...)
 
-				w.WriteString(insertRoleSQL[110:112])
+				w.WriteString(insertRoleSQL[120:122])
 				VersionArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.Version))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, VersionArgs...)
 
-				w.WriteString(insertRoleSQL[114:116])
+				w.WriteString(insertRoleSQL[124:126])
 				CreatedByArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.CreatedBy))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, CreatedByArgs...)
 
-				w.WriteString(insertRoleSQL[118:120])
+				w.WriteString(insertRoleSQL[128:130])
 				CreatedAtArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.CreatedAt))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, CreatedAtArgs...)
 
-				w.WriteString(insertRoleSQL[122:124])
+				w.WriteString(insertRoleSQL[132:134])
 				UpdatedAtArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.UpdatedAt))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, UpdatedAtArgs...)
 
-				w.WriteString(insertRoleSQL[126:127])
+				w.WriteString(insertRoleSQL[136:138])
+				KindArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.Kind))
+				if err != nil {
+					return nil, err
+				}
+				args = append(args, KindArgs...)
+
+				w.WriteString(insertRoleSQL[140:141])
 				return args, nil
 			})
 		}
@@ -294,11 +408,12 @@ func InsertRole(Rows []InsertRole_Rows) *InsertRoleQuery {
 						row.ScheduleScanByIndex(0, &t.ID)
 						row.ScheduleScanByIndex(1, &t.Name)
 						row.ScheduleScanByIndex(2, &t.ScopeType)
-						row.ScheduleScanByIndex(3, &t.ScopeID)
-						row.ScheduleScanByIndex(4, &t.Version)
-						row.ScheduleScanByIndex(5, &t.CreatedBy)
-						row.ScheduleScanByIndex(6, &t.CreatedAt)
-						row.ScheduleScanByIndex(7, &t.UpdatedAt)
+						row.ScheduleScanByIndex(3, &t.Version)
+						row.ScheduleScanByIndex(4, &t.CreatedBy)
+						row.ScheduleScanByIndex(5, &t.CreatedAt)
+						row.ScheduleScanByIndex(6, &t.UpdatedAt)
+						row.ScheduleScanByIndex(7, &t.WorkspaceID)
+						row.ScheduleScanByIndex(8, &t.Kind)
 						return &t, nil
 					}, func(v any) (InsertRoleRow, error) {
 						return *v.(*InsertRoleRow), nil
@@ -306,28 +421,29 @@ func InsertRole(Rows []InsertRole_Rows) *InsertRoleQuery {
 			},
 		},
 		Mod: bob.ModFunc[*dialect.InsertQuery](func(q *dialect.InsertQuery) {
-			q.TableRef.Columns = []string{"name", "scope_type", "scope_id", "version", "created_by", "created_at", "updated_at"}
+			q.TableRef.Columns = []string{"name", "scope_type", "workspace_id", "version", "created_by", "created_at", "updated_at", "kind"}
 			q.TableRef.Expression = expressionTypArgs.subExpr(12, 17)
 			q.Query = bob.BaseQuery[bob.Expression]{
-				Expression: expressionTypArgs.subExpr(92, 127),
+				Expression: expressionTypArgs.subExpr(102, 141),
 				Dialect:    dialect.Dialect,
 				QueryType:  bob.QueryTypeSelect,
 			}
-			q.AppendReturning(expressionTypArgs.subExpr(139, 403))
+			q.AppendReturning(expressionTypArgs.subExpr(153, 451))
 		}),
 		Build: psql.Insert,
 	}
 }
 
 type InsertRoleRow = struct {
-	ID        int       `db:"id"`
-	Name      string    `db:"name"`
-	ScopeType string    `db:"scope_type"`
-	ScopeID   int       `db:"scope_id"`
-	Version   int64     `db:"version"`
-	CreatedBy int       `db:"created_by"`
-	CreatedAt time.Time `db:"created_at"`
-	UpdatedAt time.Time `db:"updated_at"`
+	ID          int           `db:"id"`
+	Name        string        `db:"name"`
+	ScopeType   string        `db:"scope_type"`
+	Version     int64         `db:"version"`
+	CreatedBy   int           `db:"created_by"`
+	CreatedAt   time.Time     `db:"created_at"`
+	UpdatedAt   time.Time     `db:"updated_at"`
+	WorkspaceID sql.Null[int] `db:"workspace_id"`
+	Kind        string        `db:"kind"`
 }
 
 type insertRoleTransformer = bob.SliceTransformer[InsertRoleRow, []InsertRoleRow]
@@ -340,8 +456,8 @@ func (o insertRole) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "rows",
-			Start:      99,
-			Stop:       127,
+			Start:      109,
+			Stop:       141,
 			Expression: o.Rows,
 		}) {
 			return
@@ -361,7 +477,7 @@ func (o insertRole) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Diale
 	return o.subExpr(0, len(insertRoleSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var updateRoleSQL = formattedQueries_queries[1420:1509]
+var updateRoleSQL = formattedQueries_queries[1999:2088]
 
 type UpdateRoleQuery = orm.ModExecQuery[*dialect.UpdateQuery, updateRole]
 
@@ -460,7 +576,7 @@ func (o updateRole) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Diale
 	return o.subExpr(0, len(updateRoleSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var deleteRoleSQL = formattedQueries_queries[1526:1557]
+var deleteRoleSQL = formattedQueries_queries[2105:2136]
 
 type DeleteRoleQuery = orm.ModExecQuery[*dialect.DeleteQuery, deleteRole]
 
@@ -514,7 +630,7 @@ func (o deleteRole) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Diale
 	return o.subExpr(0, len(deleteRoleSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var insertRolePermissionSQL = formattedQueries_queries[1584:1656]
+var insertRolePermissionSQL = formattedQueries_queries[2163:2235]
 
 type InsertRolePermission_Rows = struct {
 	RoleID         int
@@ -602,7 +718,7 @@ func (o insertRolePermission) WriteSQL(ctx context.Context, w io.StringWriter, d
 	return o.subExpr(0, len(insertRolePermissionSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var clearRolePermissionsSQL = formattedQueries_queries[1683:1730]
+var clearRolePermissionsSQL = formattedQueries_queries[2262:2309]
 
 type ClearRolePermissionsQuery = orm.ModExecQuery[*dialect.DeleteQuery, clearRolePermissions]
 
@@ -656,7 +772,7 @@ func (o clearRolePermissions) WriteSQL(ctx context.Context, w io.StringWriter, d
 	return o.subExpr(0, len(clearRolePermissionsSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var insertOutboxMessageSQL = formattedQueries_queries[1756:1840]
+var insertOutboxMessageSQL = formattedQueries_queries[2335:2450]
 
 type InsertOutboxMessage_Rows = struct {
 	EventType   string
@@ -674,28 +790,28 @@ func InsertOutboxMessage(Rows []InsertOutboxMessage_Rows) *InsertOutboxMessageQu
 		for i, child := range Rows {
 			expressions[i] = bob.ExpressionFunc(func(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
 				args := make([]any, 0, 3)
-				w.WriteString(insertOutboxMessageSQL[71:72])
+				w.WriteString(insertOutboxMessageSQL[86:87])
 				EventTypeArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.EventType))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, EventTypeArgs...)
 
-				w.WriteString(insertOutboxMessageSQL[74:76])
+				w.WriteString(insertOutboxMessageSQL[89:91])
 				AggregateIDArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.AggregateID))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, AggregateIDArgs...)
 
-				w.WriteString(insertOutboxMessageSQL[78:80])
+				w.WriteString(insertOutboxMessageSQL[93:95])
 				PayloadArgs, err := bob.Express(ctx, w, d, start+len(args), psql.Arg(child.Payload))
 				if err != nil {
 					return nil, err
 				}
 				args = append(args, PayloadArgs...)
 
-				w.WriteString(insertOutboxMessageSQL[82:83])
+				w.WriteString(insertOutboxMessageSQL[97:114])
 				return args, nil
 			})
 		}
@@ -711,10 +827,10 @@ func InsertOutboxMessage(Rows []InsertOutboxMessage_Rows) *InsertOutboxMessageQu
 			},
 		},
 		Mod: bob.ModFunc[*dialect.InsertQuery](func(q *dialect.InsertQuery) {
-			q.TableRef.Columns = []string{"event_type", "aggregate_id", "payload"}
+			q.TableRef.Columns = []string{"event_type", "aggregate_id", "payload", "spicedb_batch"}
 			q.TableRef.Expression = expressionTypArgs.subExpr(12, 27)
 			q.Query = bob.BaseQuery[bob.Expression]{
-				Expression: expressionTypArgs.subExpr(64, 83),
+				Expression: expressionTypArgs.subExpr(79, 114),
 				Dialect:    dialect.Dialect,
 				QueryType:  bob.QueryTypeSelect,
 			}
@@ -731,8 +847,8 @@ func (o insertOutboxMessage) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "rows",
-			Start:      71,
-			Stop:       83,
+			Start:      86,
+			Stop:       114,
 			Expression: o.Rows,
 		}) {
 			return
@@ -752,15 +868,15 @@ func (o insertOutboxMessage) WriteSQL(ctx context.Context, w io.StringWriter, d 
 	return o.subExpr(0, len(insertOutboxMessageSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var countRolesSQL = formattedQueries_queries[1857:2082]
+var countRolesSQL = formattedQueries_queries[2467:2733]
 
 type CountRolesQuery = orm.ModQuery[*dialect.SelectQuery, countRoles, int64, []int64, countRolesTransformer]
 
-func CountRoles(ScopeType string, ScopeID int, Arg3 string, PermissionCode string) *CountRolesQuery {
+func CountRoles(ScopeType string, Arg2 int, Arg3 string, PermissionCode string) *CountRolesQuery {
 	var expressionTypArgs countRoles
 
 	expressionTypArgs.ScopeType = psql.Arg(ScopeType)
-	expressionTypArgs.ScopeID = psql.Arg(ScopeID)
+	expressionTypArgs.Arg2 = psql.Arg(Arg2)
 	expressionTypArgs.Arg3 = psql.Arg(Arg3)
 	expressionTypArgs.PermissionCode = psql.Arg(PermissionCode)
 
@@ -778,7 +894,7 @@ func CountRoles(ScopeType string, ScopeID int, Arg3 string, PermissionCode strin
 		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
 			q.AppendSelect(expressionTypArgs.subExpr(7, 15))
 			q.SetTable(expressionTypArgs.subExpr(21, 28))
-			q.AppendWhere(expressionTypArgs.subExpr(35, 225))
+			q.AppendWhere(expressionTypArgs.subExpr(35, 266))
 		}),
 		Build: psql.Select,
 	}
@@ -792,7 +908,7 @@ type countRolesTransformer = bob.SliceTransformer[int64, []int64]
 
 type countRoles struct {
 	ScopeType      bob.Expression
-	ScopeID        bob.Expression
+	Arg2           bob.Expression
 	Arg3           bob.Expression
 	PermissionCode bob.Expression
 }
@@ -809,18 +925,18 @@ func (o countRoles) args() iter.Seq[orm.ArgWithPosition] {
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "scopeID",
-			Start:      66,
-			Stop:       68,
-			Expression: o.ScopeID,
+			Name:       "arg2",
+			Start:      98,
+			Stop:       100,
+			Expression: o.Arg2,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg3",
-			Start:      100,
-			Stop:       102,
+			Start:      141,
+			Stop:       143,
 			Expression: o.Arg3,
 		}) {
 			return
@@ -828,8 +944,8 @@ func (o countRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "permissionCode",
-			Start:      119,
-			Stop:       121,
+			Start:      160,
+			Stop:       162,
 			Expression: o.PermissionCode,
 		}) {
 			return
@@ -837,8 +953,8 @@ func (o countRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "permissionCode",
-			Start:      221,
-			Stop:       223,
+			Start:      262,
+			Stop:       264,
 			Expression: o.PermissionCode,
 		}) {
 			return
@@ -858,15 +974,15 @@ func (o countRoles) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Diale
 	return o.subExpr(0, len(countRolesSQL)).WriteSQL(ctx, w, d, start)
 }
 
-var pageRolesSQL = formattedQueries_queries[2098:3247]
+var pageRolesSQL = formattedQueries_queries[2749:3969]
 
 type PageRolesQuery = orm.ModQuery[*dialect.SelectQuery, pageRoles, PageRolesRow, []PageRolesRow, pageRolesTransformer]
 
-func PageRoles(ScopeType string, ScopeID int, Arg3 string, PermissionCode string, Arg5 string, Desc string, Arg7 int, Arg8 int) *PageRolesQuery {
+func PageRoles(ScopeType string, Arg2 int, Arg3 string, PermissionCode string, Arg5 string, Desc string, Arg7 int, Arg8 int) *PageRolesQuery {
 	var expressionTypArgs pageRoles
 
 	expressionTypArgs.ScopeType = psql.Arg(ScopeType)
-	expressionTypArgs.ScopeID = psql.Arg(ScopeID)
+	expressionTypArgs.Arg2 = psql.Arg(Arg2)
 	expressionTypArgs.Arg3 = psql.Arg(Arg3)
 	expressionTypArgs.PermissionCode = psql.Arg(PermissionCode)
 	expressionTypArgs.Arg5 = psql.Arg(Arg5)
@@ -889,12 +1005,13 @@ func PageRoles(ScopeType string, ScopeID int, Arg3 string, PermissionCode string
 						row.ScheduleScanByIndex(0, &t.ID)
 						row.ScheduleScanByIndex(1, &t.Name)
 						row.ScheduleScanByIndex(2, &t.ScopeType)
-						row.ScheduleScanByIndex(3, &t.ScopeID)
-						row.ScheduleScanByIndex(4, &t.Version)
-						row.ScheduleScanByIndex(5, &t.CreatedBy)
-						row.ScheduleScanByIndex(6, &t.CreatedAt)
-						row.ScheduleScanByIndex(7, &t.UpdatedAt)
-						row.ScheduleScanByIndex(8, &t.Codes)
+						row.ScheduleScanByIndex(3, &t.Version)
+						row.ScheduleScanByIndex(4, &t.CreatedBy)
+						row.ScheduleScanByIndex(5, &t.CreatedAt)
+						row.ScheduleScanByIndex(6, &t.UpdatedAt)
+						row.ScheduleScanByIndex(7, &t.WorkspaceID)
+						row.ScheduleScanByIndex(8, &t.Kind)
+						row.ScheduleScanByIndex(9, &t.Codes)
 						return &t, nil
 					}, func(v any) (PageRolesRow, error) {
 						return *v.(*PageRolesRow), nil
@@ -902,34 +1019,35 @@ func PageRoles(ScopeType string, ScopeID int, Arg3 string, PermissionCode string
 			},
 		},
 		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
-			q.AppendSelect(expressionTypArgs.subExpr(7, 349))
-			q.SetTable(expressionTypArgs.subExpr(366, 373))
-			q.AppendWhere(expressionTypArgs.subExpr(380, 570))
-			q.AppendOrder(expressionTypArgs.subExpr(580, 1118))
-			q.SetLimit(expressionTypArgs.subExpr(1125, 1132))
-			q.SetOffset(expressionTypArgs.subExpr(1141, 1148))
+			q.AppendSelect(expressionTypArgs.subExpr(7, 379))
+			q.SetTable(expressionTypArgs.subExpr(396, 403))
+			q.AppendWhere(expressionTypArgs.subExpr(410, 641))
+			q.AppendOrder(expressionTypArgs.subExpr(651, 1189))
+			q.SetLimit(expressionTypArgs.subExpr(1196, 1203))
+			q.SetOffset(expressionTypArgs.subExpr(1212, 1219))
 		}),
 		Build: psql.Select,
 	}
 }
 
 type PageRolesRow = struct {
-	ID        int       `db:"id"`
-	Name      string    `db:"name"`
-	ScopeType string    `db:"scope_type"`
-	ScopeID   int       `db:"scope_id"`
-	Version   int64     `db:"version"`
-	CreatedBy int       `db:"created_by"`
-	CreatedAt time.Time `db:"created_at"`
-	UpdatedAt time.Time `db:"updated_at"`
-	Codes     []string  `db:"codes"`
+	ID          int           `db:"id"`
+	Name        string        `db:"name"`
+	ScopeType   string        `db:"scope_type"`
+	Version     int64         `db:"version"`
+	CreatedBy   int           `db:"created_by"`
+	CreatedAt   time.Time     `db:"created_at"`
+	UpdatedAt   time.Time     `db:"updated_at"`
+	WorkspaceID sql.Null[int] `db:"workspace_id"`
+	Kind        string        `db:"kind"`
+	Codes       []string      `db:"codes"`
 }
 
 type pageRolesTransformer = bob.SliceTransformer[PageRolesRow, []PageRolesRow]
 
 type pageRoles struct {
 	ScopeType      bob.Expression
-	ScopeID        bob.Expression
+	Arg2           bob.Expression
 	Arg3           bob.Expression
 	PermissionCode bob.Expression
 	Arg5           bob.Expression
@@ -942,26 +1060,26 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 	return func(yield func(arg orm.ArgWithPosition) bool) {
 		if !yield(orm.ArgWithPosition{
 			Name:       "scopeType",
-			Start:      393,
-			Stop:       395,
+			Start:      423,
+			Stop:       425,
 			Expression: o.ScopeType,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
-			Name:       "scopeID",
-			Start:      411,
-			Stop:       413,
-			Expression: o.ScopeID,
+			Name:       "arg2",
+			Start:      473,
+			Stop:       475,
+			Expression: o.Arg2,
 		}) {
 			return
 		}
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg3",
-			Start:      445,
-			Stop:       447,
+			Start:      516,
+			Stop:       518,
 			Expression: o.Arg3,
 		}) {
 			return
@@ -969,8 +1087,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "permissionCode",
-			Start:      464,
-			Stop:       466,
+			Start:      535,
+			Stop:       537,
 			Expression: o.PermissionCode,
 		}) {
 			return
@@ -978,8 +1096,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "permissionCode",
-			Start:      566,
-			Stop:       568,
+			Start:      637,
+			Stop:       639,
 			Expression: o.PermissionCode,
 		}) {
 			return
@@ -987,8 +1105,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg5",
-			Start:      590,
-			Stop:       592,
+			Start:      661,
+			Stop:       663,
 			Expression: o.Arg5,
 		}) {
 			return
@@ -996,8 +1114,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      611,
-			Stop:       613,
+			Start:      682,
+			Stop:       684,
 			Expression: o.Desc,
 		}) {
 			return
@@ -1005,8 +1123,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg5",
-			Start:      658,
-			Stop:       660,
+			Start:      729,
+			Stop:       731,
 			Expression: o.Arg5,
 		}) {
 			return
@@ -1014,8 +1132,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      679,
-			Stop:       681,
+			Start:      750,
+			Stop:       752,
 			Expression: o.Desc,
 		}) {
 			return
@@ -1023,8 +1141,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg5",
-			Start:      728,
-			Stop:       730,
+			Start:      799,
+			Stop:       801,
 			Expression: o.Arg5,
 		}) {
 			return
@@ -1032,8 +1150,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      755,
-			Stop:       757,
+			Start:      826,
+			Stop:       828,
 			Expression: o.Desc,
 		}) {
 			return
@@ -1041,8 +1159,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg5",
-			Start:      808,
-			Stop:       810,
+			Start:      879,
+			Stop:       881,
 			Expression: o.Arg5,
 		}) {
 			return
@@ -1050,8 +1168,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      835,
-			Stop:       837,
+			Start:      906,
+			Stop:       908,
 			Expression: o.Desc,
 		}) {
 			return
@@ -1059,8 +1177,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg5",
-			Start:      890,
-			Stop:       892,
+			Start:      961,
+			Stop:       963,
 			Expression: o.Arg5,
 		}) {
 			return
@@ -1068,8 +1186,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      917,
-			Stop:       919,
+			Start:      988,
+			Stop:       990,
 			Expression: o.Desc,
 		}) {
 			return
@@ -1077,8 +1195,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg5",
-			Start:      970,
-			Stop:       972,
+			Start:      1041,
+			Stop:       1043,
 			Expression: o.Arg5,
 		}) {
 			return
@@ -1086,8 +1204,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      997,
-			Stop:       999,
+			Start:      1068,
+			Stop:       1070,
 			Expression: o.Desc,
 		}) {
 			return
@@ -1095,8 +1213,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      1052,
-			Stop:       1054,
+			Start:      1123,
+			Stop:       1125,
 			Expression: o.Desc,
 		}) {
 			return
@@ -1104,8 +1222,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "desc",
-			Start:      1090,
-			Stop:       1092,
+			Start:      1161,
+			Stop:       1163,
 			Expression: o.Desc,
 		}) {
 			return
@@ -1113,8 +1231,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg7",
-			Start:      1125,
-			Stop:       1127,
+			Start:      1196,
+			Stop:       1198,
 			Expression: o.Arg7,
 		}) {
 			return
@@ -1122,8 +1240,8 @@ func (o pageRoles) args() iter.Seq[orm.ArgWithPosition] {
 
 		if !yield(orm.ArgWithPosition{
 			Name:       "arg8",
-			Start:      1141,
-			Stop:       1143,
+			Start:      1212,
+			Stop:       1214,
 			Expression: o.Arg8,
 		}) {
 			return
@@ -1141,4 +1259,79 @@ func (o pageRoles) subExpr(from, to int) bob.Expression {
 
 func (o pageRoles) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
 	return o.subExpr(0, len(pageRolesSQL)).WriteSQL(ctx, w, d, start)
+}
+
+var roleAssignmentsForDeletionSQL = formattedQueries_queries[4002:4096]
+
+type RoleAssignmentsForDeletionQuery = orm.ModQuery[*dialect.SelectQuery, roleAssignmentsForDeletion, RoleAssignmentsForDeletionRow, []RoleAssignmentsForDeletionRow, roleAssignmentsForDeletionTransformer]
+
+func RoleAssignmentsForDeletion(RoleID int) *RoleAssignmentsForDeletionQuery {
+	var expressionTypArgs roleAssignmentsForDeletion
+
+	expressionTypArgs.RoleID = psql.Arg(RoleID)
+
+	return &RoleAssignmentsForDeletionQuery{
+		Query: orm.Query[roleAssignmentsForDeletion, RoleAssignmentsForDeletionRow, []RoleAssignmentsForDeletionRow, roleAssignmentsForDeletionTransformer]{
+			ExecQuery: orm.ExecQuery[roleAssignmentsForDeletion]{
+				BaseQuery: bob.BaseQuery[roleAssignmentsForDeletion]{
+					Expression: expressionTypArgs,
+					Dialect:    dialect.Dialect,
+					QueryType:  bob.QueryTypeSelect,
+				},
+			},
+			Scanner: func(context.Context, []string) (func(*scan.Row) (any, error), func(any) (RoleAssignmentsForDeletionRow, error)) {
+				return func(row *scan.Row) (any, error) {
+						var t RoleAssignmentsForDeletionRow
+						row.ScheduleScanByIndex(0, &t.TargetID)
+						row.ScheduleScanByIndex(1, &t.UserID)
+						return &t, nil
+					}, func(v any) (RoleAssignmentsForDeletionRow, error) {
+						return *v.(*RoleAssignmentsForDeletionRow), nil
+					}
+			},
+		},
+		Mod: bob.ModFunc[*dialect.SelectQuery](func(q *dialect.SelectQuery) {
+			q.AppendSelect(expressionTypArgs.subExpr(7, 25))
+			q.SetTable(expressionTypArgs.subExpr(31, 47))
+			q.AppendWhere(expressionTypArgs.subExpr(54, 66))
+			q.AppendOrder(expressionTypArgs.subExpr(76, 94))
+		}),
+		Build: psql.Select,
+	}
+}
+
+type RoleAssignmentsForDeletionRow = struct {
+	TargetID int `db:"target_id"`
+	UserID   int `db:"user_id"`
+}
+
+type roleAssignmentsForDeletionTransformer = bob.SliceTransformer[RoleAssignmentsForDeletionRow, []RoleAssignmentsForDeletionRow]
+
+type roleAssignmentsForDeletion struct {
+	RoleID bob.Expression
+}
+
+func (o roleAssignmentsForDeletion) args() iter.Seq[orm.ArgWithPosition] {
+	return func(yield func(arg orm.ArgWithPosition) bool) {
+		if !yield(orm.ArgWithPosition{
+			Name:       "roleID",
+			Start:      64,
+			Stop:       66,
+			Expression: o.RoleID,
+		}) {
+			return
+		}
+	}
+}
+
+func (o roleAssignmentsForDeletion) raw(from, to int) string {
+	return roleAssignmentsForDeletionSQL[from:to]
+}
+
+func (o roleAssignmentsForDeletion) subExpr(from, to int) bob.Expression {
+	return orm.ArgsToExpression(roleAssignmentsForDeletionSQL, from, to, o.args())
+}
+
+func (o roleAssignmentsForDeletion) WriteSQL(ctx context.Context, w io.StringWriter, d bob.Dialect, start int) ([]any, error) {
+	return o.subExpr(0, len(roleAssignmentsForDeletionSQL)).WriteSQL(ctx, w, d, start)
 }

@@ -8,30 +8,65 @@ const (
 	ScopeProject   ScopeType = "project"
 )
 
-// value obj
-type ScopeRef struct {
-	scopeType  ScopeType
-	resourceID int
+type Scope struct {
+	Type ScopeType
+	ID   int
 }
 
-func NewScopeRef(scopeType ScopeType, id int) (ScopeRef, error) {
-	switch scopeType {
+func System() Scope {
+	return Scope{Type: ScopeSystem, ID: 1}
+}
+
+func (scope Scope) Validate() error {
+	if err := scope.Type.Validate(); err != nil {
+		return err
+	}
+
+	if scope.ID <= 0 || scope.Type == ScopeSystem && scope != System() {
+		return FieldError(CodeInvalidInput, "target_id", "invalid target ID")
+	}
+
+	return nil
+}
+
+func (scope Scope) WorkspaceID() int {
+	if scope.Type == ScopeWorkspace {
+		return scope.ID
+	}
+
+	return 0
+}
+
+func (scope Scope) ProjectID() int {
+	if scope.Type == ScopeProject {
+		return scope.ID
+	}
+
+	return 0
+}
+
+func (s ScopeType) Validate() error {
+	switch s {
 	case ScopeSystem, ScopeWorkspace, ScopeProject:
+		return nil
 	default:
-		return ScopeRef{}, NewError(CodeInvalidInput, "unknown scope type")
+		return FieldError(CodeInvalidInput, "scope_type", "unknown scope type")
 	}
-
-	if id <= 0 {
-		return ScopeRef{}, NewError(CodeInvalidInput, "scope ID must be positive")
-	}
-
-	return ScopeRef{scopeType: scopeType, resourceID: id}, nil
 }
 
-func (s ScopeRef) Type() ScopeType {
-	return s.scopeType
-}
+func DefinitionScope(scopeType ScopeType, workspaceID int) (Scope, error) {
+	if err := scopeType.Validate(); err != nil {
+		return Scope{}, err
+	}
 
-func (s ScopeRef) ID() int {
-	return s.resourceID
+	switch {
+	case scopeType == ScopeSystem && workspaceID != 0:
+		return Scope{}, FieldError(CodeInvalidInput, "workspace_id", "system roles have no workspace")
+	case scopeType == ScopeSystem:
+		return System(), nil
+	case workspaceID <= 0:
+		return Scope{}, FieldError(CodeInvalidInput, "workspace_id", "workspace ID is required")
+	default:
+		return Scope{Type: ScopeWorkspace, ID: workspaceID}, nil
+	}
 }

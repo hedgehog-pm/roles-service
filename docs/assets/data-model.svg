@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 264" width="860" height="264" role="img" aria-labelledby="title desc">
+  <title id="title">Одна проектная роль и два назначения</title>
+  <desc id="desc">Из шаблона копируют имя и права в роль «Тестировщик» рабочего пространства 7. Анне назначают эту роль отдельно в проектах «Витрина» и «Оплата».</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#526580"/>
+    </marker>
+  </defs>
+  <rect width="860" height="264" fill="#f8fafc" rx="14"/>
+  <g fill="none" stroke="#526580" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M210 132H300" stroke-dasharray="6 4"/>
+    <path d="M548 132H582V72H618"/>
+    <path d="M548 132H582V192H618"/>
+  </g>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#182743">
+    <rect x="20" y="77" width="190" height="110" rx="10" fill="#fff" stroke="#8291a5" stroke-width="1.5"/>
+    <text x="115" y="107" font-size="17" fill="#475569">Шаблон</text>
+    <text x="115" y="139" font-size="21" font-weight="bold">Тестировщик</text>
+    <text x="115" y="165" font-size="16" fill="#475569">Имя и права</text>
+    <text x="255" y="118" font-size="16" fill="#475569">Копия</text>
+    <rect x="304" y="58" width="244" height="148" rx="10" fill="#eef2ff" stroke="#4657bd" stroke-width="2"/>
+    <text x="426" y="90" font-size="17" fill="#3549a0">Проектная роль № 17</text>
+    <text x="426" y="136" font-size="24" font-weight="bold">Тестировщик</text>
+    <text x="426" y="180" font-size="17" fill="#3549a0">Рабочее пространство 7</text>
+    <g fill="#e8f7f3" stroke="#258577" stroke-width="1.5">
+      <rect x="622" y="23" width="218" height="98" rx="10"/>
+      <rect x="622" y="143" width="218" height="98" rx="10"/>
+    </g>
+    <g fill="#14665b" font-size="17">
+      <text x="731" y="58">Анна · проект 42</text>
+      <text x="731" y="178">Анна · проект 43</text>
+    </g>
+    <g font-size="22" font-weight="bold">
+      <text x="731" y="92">Витрина</text>
+      <text x="731" y="212">Оплата</text>
+    </g>
+  </g>
+</svg>

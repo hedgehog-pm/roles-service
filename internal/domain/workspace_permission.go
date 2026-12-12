@@ -2,7 +2,7 @@ package domain
 
 const (
 	WorkspaceProjectCreate     PermissionCode = "workspace.project.create"
-	WorkspaceProjectView       PermissionCode = "workspace.project.view"
+	WorkspaceProjectManageAll  PermissionCode = "workspace.project.manage_all"
 	WorkspaceProjectViewAll    PermissionCode = "workspace.project.view_all"
 	WorkspaceProjectEditAll    PermissionCode = "workspace.project.edit_all"
 	WorkspaceProjectDeleteAll  PermissionCode = "workspace.project.delete_all"

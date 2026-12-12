@@ -15,15 +15,24 @@ func New(repository repository, transactor transactor) *Usecase {
 	return &Usecase{repository: repository, transactor: transactor}
 }
 
-func (s *Usecase) Get(ctx context.Context, id int) (*domain.Role, error) {
+func (s *Usecase) Get(ctx context.Context, catalog domain.RoleCatalog, id int) (*domain.Role, error) {
 	if id <= 0 {
 		return nil, domain.FieldError(domain.CodeInvalidInput, "id", "ID must be positive")
 	}
 
-	return s.repository.Get(ctx, id)
+	value, err := s.repository.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	if !catalog.Contains(value) {
+		return nil, domain.ErrNotFound
+	}
+
+	return value, nil
 }
 
-func (s *Usecase) Delete(ctx context.Context, actorID, id int, version int64) error {
+func (s *Usecase) Delete(ctx context.Context, actorID int, catalog domain.RoleCatalog, id int, version int64) error {
 	if actorID <= 0 {
 		return domain.NewError(domain.CodeInvalidInput, "actor ID must be positive")
 	}
@@ -36,5 +45,24 @@ func (s *Usecase) Delete(ctx context.Context, actorID, id int, version int64) er
 		return domain.NewError(domain.CodeInvalidInput, "version must be positive")
 	}
 
-	return s.transactor.InTx(ctx, func(ctx context.Context) error { return s.repository.Delete(ctx, id, version) })
+	return s.transactor.InTx(ctx, func(ctx context.Context) error {
+		value, err := s.repository.GetForUpdate(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		if !catalog.Contains(value) {
+			return domain.ErrNotFound
+		}
+
+		if value.Kind != domain.CustomRole {
+			return domain.ErrProtected
+		}
+
+		if value.Version != version {
+			return domain.ErrConflict
+		}
+
+		return s.repository.Delete(ctx, value)
+	})
 }
